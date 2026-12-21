@@ -1,0 +1,41 @@
+{
+  "id": "felina-fetcher",
+  "name": "Felina Fetcher",
+  "version": "0.2.4",
+  "component_kind": "extension",
+  "publisher": "brunonlinespace",
+  "publisher_id": "brunonlinespace",
+  "portable_command": [
+    "main.py"
+  ],
+  "icon": "felina_fetcher/assets/branding/felinafetcher-master.png",
+  "description": "Modular web harvesting workbench with independently installed engines.",
+  "repository": "https://github.com/pythoine/felina-fetcher",
+  "tagline": "Modular web harvesting workbench",
+  "desktop_id": "felina-fetcher",
+  "appstream_id": "io.github.brunonlinespace.felina-fetcher",
+  "project_license": "GPL-3.0-or-later",
+  "capabilities": {
+    "routing": false,
+    "open": false,
+    "create": false
+  },
+  "extensions": [],
+  "packaging_requirements": {
+    "runtime_resources": [
+      "felina_fetcher/docs/README.md",
+      "felina_fetcher/docs/ENGINE_CONTRACT.md",
+      "felina_fetcher/docs/TECHNICAL-SPECIFICATION.md"
+    ],
+    "dynamic_imports": [
+      "felina_fetcher.engines",
+      "felina_fetcher.engine_api",
+      "felina_fetcher.core.engine_contract",
+      "felina_fetcher.core.product",
+      "felina_fetcher.core.review_preferences",
+      "yt_dlp_ejs",
+      "felina_fetcher.core.workspace_spec",
+      "felina_fetcher.gui.universal_workspace"
+    ]
+  }
+}

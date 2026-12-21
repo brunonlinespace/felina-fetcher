@@ -1,0 +1,7 @@
+APP_NAME = "Felina Fetcher"
+APP_VERSION = "0.2.4"
+APP_ID = "felina-fetcher"
+DESKTOP_ID = "felina-fetcher"
+ORGANISATION = "brunonlinespace"
+TAGLINE = "Modular web harvesting workbench"
+REPOSITORY = "https://github.com/pythoine/felina-fetcher"
