@@ -39,7 +39,10 @@ class MenuLayoutRecovery(unittest.TestCase):
         roots = tuple(bar.actions())
         native = bar.isNativeMenuBar()
         self.assertEqual(len(roots), 5)
-        for key, title in [('qrawlina','&Crawl'),('youlina','&Download'),('sbooqydoo','&Analyse')]*4:
+        common = None
+        for key, title in [('qrawlina','&Crawl'),('youlina','&Download'),('sbooqydoo','&Analyse'),('syndina','&Fetch'),('librina','&Search')]*4:
+            if key not in {s.id for s in self.host.registry.specs()}:
+                continue
             self.assertTrue(self.host.activate_engine(key)); self.app.processEvents()
             w = self.host.active_workspace
             self.assertIs(self.host.menuBar(), bar)
@@ -49,11 +52,34 @@ class MenuLayoutRecovery(unittest.TestCase):
             self.assertEqual([a.text() for a in roots if a.isVisible()], ['&File','&View',title,'&Engines','&Help'])
             for source in w.engine_menu_actions():
                 dest = next(a for a in roots if a.text() == source.text())
-                self.assertEqual(dest.menu().actions(), source.menu().actions())
-            self.assertEqual(w.start_action.shortcut().toString(), 'F5')
+                def compare(native, private):
+                    visible = [a for a in native.actions() if a.isVisible()]
+                    expected = [a for a in private.actions() if a.isVisible()]
+                    self.assertEqual([a.text() for a in visible], [a.text() for a in expected])
+                    for proxy, original in zip(visible, expected):
+                        self.assertIsNot(proxy, original)
+                        self.assertEqual(proxy.isChecked(), original.isChecked())
+                        if original.menu():
+                            compare(proxy.menu(), original.menu())
+                if source.text() in ('&View', '&Help'):
+                    # Host-owned selector and paired Help commands augment
+                    # the private workspace's engine-specific contributions.
+                    actual = [a.text() for a in dest.menu().actions() if a.isVisible() and not a.isSeparator()]
+                    for original in source.menu().actions():
+                        if original.isVisible() and not original.isSeparator():
+                            self.assertIn(original.text(), actual)
+                    self.assertEqual(len(actual), len(set(actual)))
+                else:
+                    compare(dest.menu(), source.menu())
+            view = self.host._host_view_menu
+            fixed = tuple(a for a in view.actions() if a.isVisible())[:6]
+            if common is None:
+                common = fixed
+            self.assertEqual(fixed, common)
+            self.assertEqual(getattr(w, w.spec.start_action).shortcut().toString(), 'F5')
             for other in self.host.registry.workspaces():
                 if other is not w:
-                    self.assertTrue(other.start_action.shortcut().isEmpty())
+                    self.assertTrue(getattr(other, other.spec.start_action).shortcut().isEmpty())
 
     def test_sbooqydoo_form_and_review_geometry(self):
         self.assertTrue(self.host.activate_engine('sbooqydoo'))

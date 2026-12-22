@@ -1,4 +1,4 @@
-"""Engine-owned presentation contribution and lifecycle boundary."""
+"""Framework-owned workspace actions, presentation helpers and lifecycle boundary."""
 import html
 from PyQt6.QtCore import Qt, QEvent, QCoreApplication
 from PyQt6.QtGui import QAction, QKeySequence
@@ -12,10 +12,35 @@ class EngineAction(QAction):
     """
     def __init__(self, text, owner, *, checkable=False):
         super().__init__(text, owner)
+        self._logical_shortcuts = []
+        self._projected = False
         self._desired_enabled = True
         self._workspace_active = owner._engine_active
         self.setCheckable(checkable)
         self._apply_enabled()
+
+    def set_projected(self):
+        # Private controller actions remain functional for buttons and state.
+        # Only their permanent native proxy registers keyboard shortcuts.
+        if not self._projected:
+            self._projected = True
+            super().setShortcuts([])
+
+    def setShortcut(self, shortcut):
+        self.setShortcuts([shortcut] if not QKeySequence(shortcut).isEmpty() else [])
+
+    def setShortcuts(self, shortcuts):
+        self._logical_shortcuts = [QKeySequence(key) for key in shortcuts]
+        if self._projected:
+            self.changed.emit()
+        else:
+            super().setShortcuts(self._logical_shortcuts)
+
+    def shortcuts(self):
+        return list(self._logical_shortcuts)
+
+    def shortcut(self):
+        return self._logical_shortcuts[0] if self._logical_shortcuts else QKeySequence()
 
     def _apply_enabled(self):
         super().setEnabled(self._desired_enabled and self._workspace_active)
@@ -139,16 +164,6 @@ class EngineWorkspaceMixin:
         label = QLabel(f"<b>{html.escape(text)}</b>", parent)
         label.setObjectName("workflowSectionHeading")
         return label
-
-
-    def _build_status_bar(self) -> None:
-        status = self.create_engine_status()
-        self.status_message = QLabel("Ready", status)
-        self.download_count = QLabel("Downloaded Files: 0", status)
-        self.error_count = QLabel("Errors: 0", status)
-        status.addWidget(self.status_message, 1)
-        status.addPermanentWidget(self.download_count)
-        status.addPermanentWidget(self.error_count)
 
 
     def stop_initialization_timers(self):

@@ -1,50 +1,96 @@
+<p align="center">
+  <a href="https://github.com/brunonlinespace/felina-fetcher">
+    <img src="felina_fetcher/assets/branding/felinafetcher-master.png" alt="Felina Fetcher" width="180">
+  </a>
+</p>
+
 # Felina Fetcher
 
-**Current release: 0.2.4**
+**Modular web harvesting workbench**
 
-Modular web harvesting workbench. One application, independently installed engines.
+Felina Fetcher brings focused web harvesting engines together in a consistent desktop interface. Each engine retains its own purpose, processing logic and independently released payload; Felina provides the common workbench.
 
-## Run from source
+**Current release:** 0.2.7
 
-Use Python 3.12 or newer with the declared runtime dependencies (a virtual environment is recommended).
+Repository: <https://github.com/brunonlinespace/felina-fetcher>
 
-```sh
+### What is Felina Fetcher?
+
+Rather than maintaining separate interfaces for every kind of web harvesting, Felina Fetcher supplies the shared workspace, configurable presentation, engine discovery, navigation, documentation and operational review. Engines perform the individual tasks.
+
+The host can run with no engines, one engine or several. Download and install only the engines you need. New API 3 engines can be added without a new host release or an online engine catalogue, provided their runtime requirements are available.
+
+> **One workbench. Focused engines. Independent releases.**
+
+---
+
+## Engines — definitive index
+
+- **[Librina](https://github.com/brunonlinespace/librina)** — Digital-book repository search, public file acquisition, metadata and local library management.
+- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** — Same-site website crawling and selective retrieval of linked files.
+- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** — Bookmark inspection, link checking, duplicate detection and offline report review.
+- **[Syndina](https://github.com/brunonlinespace/syndina)** — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
+- **[Youlina](https://github.com/brunonlinespace/youlina)** — Focused direct single-video YouTube video/audio downloads.
+
+Each repository releases its own engine ZIP. Engines are not separate standalone applications and are not individually registered with Suite Pythoine.
+
+## Highlights
+
+- Shared SOURCE, CONFIGURATION, REVIEW and PROGRESS workflow.
+- Engine selectors across the top or in a left/right sidebar, with independent labels and logos.
+- Ctrl+Left/Up and Ctrl+Right/Down cycle through available engines.
+- Four Configuration layouts (Ctrl+1–4), movable review tabs and independent visibility controls.
+- Consistent Help, About and searchable Keyboard Shortcuts dialogs for the workbench and active engine.
+- Metadata-first discovery, lazy loading and separately maintained API 3 engine packages.
+- User-installed engine storage and distribution-local portable engine folders.
+- An engine-free startup screen and Engine Manager; no automatic online catalogue or engine installation.
+- Compatible with **[Suite Pythoine](https://github.com/pythoine/suite/)** as a single Extension component.
+
+---
+
+## Setting up Felina Fetcher
+
+### Running from source
+
+Use Python 3.12 or newer, PyQt6 and the declared shared dependencies. From the extracted source root (preferably within a virtual environment):
+
+```bash
 python -m pip install -r felina_fetcher/requirements.txt
 python main.py
 ```
 
-`python -S main.py --version` is dependency-free. The workbench starts even without engines.
+The application starts even without engines. See individual engines for their runtime requirements.
 
-## Engines
+### As a managed Suite Pythoine component
 
-Download a compatible engine release ZIP and select **Engines → Install Engine…**. Restart Felina Fetcher. Alternatively close every instance and manually extract the engine package directory into either of the engine locations:
+Like [LinSpectacles Hub](https://github.com/linspectacles/linspectacles-hub), Felina Fetcher can run directly or as a managed **[Suite Pythoine](https://github.com/pythoine/suite/)** component. Its source contains the required portable integration descriptor and identifies the host as an **Extension**, with no file-routing or new-file role.
 
-| Environment | Folder |
+With a Suite version/catalogue that recognizes Felina Fetcher's current component identity, drag and drop the **Felina Fetcher source ZIP** onto the Suite Dashboard. The Suite installs and launches the workbench; it is entirely agnostic to the engines installed within it. Install and manage all engines inside Felina, not through the Suite.
+
+### Installing engines
+
+Download the specifically released engine ZIP from the desired engine repository's Releases page. Select **Engines → Install Engine…** and restart the host. Alternatively, extract the single engine package folder into a supported engines location while all Felina instances are closed.
+
+| Mode | Engine location |
 |---|---|
 | Linux user | `$XDG_DATA_HOME/brunonlinespace/felina-fetcher/engines/` (default `~/.local/share/brunonlinespace/felina-fetcher/engines/`) |
 | Windows user | `%LOCALAPPDATA%\brunonlinespace\felina-fetcher\engines\` |
-| Python source | `felina_fetcher/engines/` |
-| Frozen EXE / AppImage | `engines/` beside the actual executable or outer AppImage |
+| Source portable | `felina_fetcher/engines/` |
+| Frozen portable | `engines/` beside the executable or outer AppImage |
 
-The Engines menu opens both locations. User packages take precedence. A damaged preferred package is diagnosed rather than silently falling back. The installer never overwrites an existing engine: to replace it, close **all** instances, back up the existing package, and replace the directory manually. No online catalogue, automatic downloads or preference migration. Only install trusted code; an engine executes with the application's privileges.
+Use the Engines menu to open either supported location. User installations take precedence. To update a package, close all instances and replace its extracted directory rather than merging files. The host validates API 3 metadata and package integrity. Only install trusted engine code. GitHub's automatically generated source archives are not the engine installation ZIPs.
 
-API 3 provides a framework-owned workspace. **Qrawlina 0.4.1, Youlina 0.3.4, Sbooqydoo 0.2.0 and Syndina 0.0.6 now share the same main GUI.** Syndina 0.0.6 requires host 0.2.4; replace the previous Syndina directory when upgrading. Retain the three other working engines unchanged. Syndina retains its provider catalogue and personal providers, feed search, multi-selection, plain-text entry preview, enclosure downloads and XML/JSON/CSV export. Operational settings remain independent; layout, sidebar width and visibility are host-owned, with per-engine review order/default. View → Layout: **Ctrl+1 Top, Ctrl+2 Right Sidebar, Ctrl+3 Bottom, Ctrl+4 Left Sidebar**. On short windows, configuration scrolls to retain room for preview; use a sidebar or hide Configuration for more review space. API 2 compatibility is retained until the next approved release. Native PyQt6 and frozen-binary qualification remain pending; see validation.
+## Documentation
 
-Each engine has independent operational settings within Felina's user configuration folder. Separate running instances can operate on separate jobs; do not direct independent jobs into the same output files or edit engine package directories while a host or its worker is running.
+- [Technical and operational guide](felina_fetcher/docs/README.md)
+- [Engine API 3 contract](felina_fetcher/docs/ENGINE_CONTRACT.md)
+- [Technical specification](felina_fetcher/docs/TECHNICAL-SPECIFICATION.md)
+- [Report an issue](https://github.com/brunonlinespace/felina-fetcher/issues)
 
-Youlina also needs external native tools for reliable extraction and merging. Its Runtime dialog explains missing Deno (or supported Node.js), FFmpeg and FFprobe. These executables are not included in this source; see the Youlina engine's runtime guide. Python dependency metadata is advisory where a frozen runtime cannot expose distribution versions.
+Engine documentation and issue links are also available from within the running workbench. Engine package internals and provider behaviour are independently maintained.
 
-## Build and extend
+## License
 
-The single Pythoine component is Felina Fetcher; the Lindo API is documented in `felina_fetcher/docs/ENGINE_CONTRACT.md`. No standalone engine applications are produced. Native builds require the shared dependency set and generic packaging mechanisms; source acceptance is not native-binary qualification. No individual engine is embedded in the host.
+GNU General Public License v3 or later. See [LICENSE](LICENSE).
 
-`python main.py --felina-host-smoke-test` tests startup and available local workspaces without live network jobs.
-
-## Links
-
-- [Felina Fetcher](https://github.com/pythoine/felina-fetcher)
-- [Issues](https://github.com/pythoine/felina-fetcher/issues)
-- [Suite Pythoine](https://github.com/pythoine/suite-pythoine)
-- [Publisher](https://github.com/brunonlinespace)
-
-GNU General Public License v3 or later. See LICENSE.
+Developed by [Bruno Machado (brunonlinespace)](https://github.com/brunonlinespace).

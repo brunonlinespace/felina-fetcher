@@ -43,7 +43,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertTrue(stream.closed)
         self.assertIs(sys.excepthook, old_main)
         self.assertIs(threading.excepthook, old_thread)
-        self.assertEqual(self.read().count('=== Felina Fetcher 0.2.4 session'), 1)
+        self.assertEqual(self.read().count('=== Felina Fetcher 0.2.7 session'), 1)
         self.assertEqual(self.read().count('CLEAN EXIT code=0'), 1)
         if os.name == 'posix':
             self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
@@ -173,7 +173,7 @@ class LauncherTests(unittest.TestCase):
             for script in [ROOT / 'main.py']:
                 result = self.invoke([sys.executable, '-S', str(script), '--version'], home)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.strip(), 'Felina Fetcher 0.2.4')
+                self.assertEqual(result.stdout.strip(), 'Felina Fetcher 0.2.7')
                 self.assertFalse((home / '.config').exists())
 
     def test_missing_dependencies_canonical_launcher(self):
@@ -188,7 +188,7 @@ class LauncherTests(unittest.TestCase):
                 self.assertIn('Traceback', log)
                 self.assertIn('FAILED EXIT code=1', log)
                 self.assertNotIn('CLEAN EXIT', log)
-                self.assertEqual(log.count('=== Felina Fetcher 0.2.4 session'), 1)
+                self.assertEqual(log.count('=== Felina Fetcher 0.2.7 session'), 1)
 
     def test_real_thread_exception_in_child(self):
         with tempfile.TemporaryDirectory() as tmp:

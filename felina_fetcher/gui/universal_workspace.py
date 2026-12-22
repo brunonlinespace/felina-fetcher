@@ -761,22 +761,8 @@ class UniversalWorkspace(QWidget, EngineWorkspaceMixin):
 
     def _make_help_menu(self) -> None:
         self.help_menu = self.add_engine_menu("&Help")
-        self.documentation_action = self._action("Documentation", self.host.show_documentation, "F1")
-        self.shortcuts_action = self._action("Keyboard Shortcuts", self.show_keyboard_shortcuts, "Ctrl+Shift+/")
-        self.github_action = self._action("GitHub Repository", self.host.open_github_repository)
-        self.issue_action = self._action("Report an Issue", self.host.report_an_issue)
-        self.about_action = self._action(f"About {self.host.application_name}", self.host.show_about)
-        self.about_action.setMenuRole(QAction.MenuRole.AboutRole)
-        self.help_menu.addAction(self.documentation_action)
-        self.help_menu.addSeparator()
-        self.help_menu.addAction(self.shortcuts_action)
-        self.help_menu.addSeparator()
-        self.help_menu.addAction(self.github_action)
-        self.help_menu.addAction(self.issue_action)
-        self.help_menu.addSeparator()
         if self.spec.help_entries:
             self._fill_menu(self.help_menu, MenuSpec("", self.spec.help_entries))
-        self.help_menu.addAction(self.about_action)
 
 
     def dragEnterEvent(self, event) -> None:
@@ -953,6 +939,7 @@ class UniversalWorkspace(QWidget, EngineWorkspaceMixin):
         if self.spec.source.additional_actions or self.spec.secondary_actions:
             minimum_width = max(minimum_width, self.source_section.minimumSizeHint().width() + 12,
                                 self.action_section.minimumSizeHint().width() + 12)
+        minimum_width += self.host.engine_selector_width()
         menu_h = self.host.menuBar().sizeHint().height()
         source_h = max(1, self.source_section.sizeHint().height())
         action_h = max(1, self.action_section.sizeHint().height())
@@ -1396,38 +1383,7 @@ class UniversalWorkspace(QWidget, EngineWorkspaceMixin):
             self.on_workspace_deactivated()
 
     def show_keyboard_shortcuts(self):
-        if self.shortcuts_dialog is not None:
-            self.shortcuts_dialog.show()
-            self.shortcuts_dialog.raise_()
-            self.shortcuts_dialog.activateWindow()
-            return
-        dialog = QDialog(self)
-        dialog.setWindowTitle(self._dialog_title("Keyboard Shortcuts"))
-        dialog.setWindowIcon(self.windowIcon())
-        dialog.setModal(False)
-        dialog.setMinimumWidth(500)
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(20, 18, 20, 16)
-        layout.setSpacing(10)
-        title = QLabel("<h3>Keyboard Shortcuts</h3>", dialog)
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(title)
-        rows = []
-        for action in self._managed_actions:
-            key = " / ".join(seq.toString(QKeySequence.SequenceFormat.NativeText) for seq in action.shortcuts())
-            if key:
-                rows.append(f"<tr><td>{html.escape(action.text())}</td><td align='right'>{html.escape(key)}</td></tr>")
-        if self.spec.source.on_submit:
-            rows.append("<tr><td>Source field — start</td><td align='right'>Enter / Return</td></tr>")
-        label = QLabel("<table cellspacing='4' cellpadding='2' width='100%'>" + "".join(rows) + "</table>", dialog)
-        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(label)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok, parent=dialog)
-        buttons.accepted.connect(dialog.close)
-        layout.addWidget(buttons)
-        dialog.finished.connect(lambda _result: setattr(self, "shortcuts_dialog", None))
-        self.shortcuts_dialog = dialog
-        dialog.show()
+        return self.host.show_keyboard_shortcuts()
 
 
 class ControllerDefaults:

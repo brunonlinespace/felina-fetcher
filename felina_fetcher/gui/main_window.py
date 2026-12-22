@@ -1,12 +1,11 @@
 """Lindo application shell; discovered engines only."""
 from pathlib import Path
-import html
 import sys
 from time import monotonic, sleep
-from PyQt6.QtCore import QSettings, QSize, Qt, QUrl, QTimer
-from PyQt6.QtGui import QIcon, QPixmap, QDesktopServices
+from PyQt6.QtCore import QSettings, QSize, Qt, QUrl, QTimer, QEvent
+from PyQt6.QtGui import QIcon, QPixmap, QDesktopServices, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
-    QHBoxLayout, QStackedWidget, QToolButton, QButtonGroup, QDialog,
+    QBoxLayout, QSizePolicy, QStackedWidget, QToolButton, QButtonGroup, QDialog,
     QLabel, QDialogButtonBox, QMessageBox, QMenu, QPushButton, QTreeWidget, QTreeWidgetItem, QFileDialog)
 from ..version import APP_NAME, APP_VERSION, DESKTOP_ID, ORGANISATION, TAGLINE, REPOSITORY
 from ..core.diagnostics import DIAGNOSTICS, write_console
@@ -15,6 +14,8 @@ from ..core.discovery import discover_specs
 from ..core.diagnostics import redact
 from ..core.paths import locations, user_engine_root, application_engine_root
 from ..core.payload import install_engine
+from .menu_projection import MenuProjection
+from .help_dialogs import about_dialog, shortcuts_dialog
 
 PACKAGE = Path(__file__).resolve().parents[1]
 APP_ICON = PACKAGE / "assets/branding/felinafetcher-master.png"
@@ -41,7 +42,7 @@ class LindoMainWindow(QMainWindow):
         except OSError as exc:
             write_console(f'Host configuration unavailable: {exc}', error=True)
         self.settings = QSettings(str(self.config_file), QSettings.Format.IniFormat)
-        self.setWindowTitle(self.application_name)
+        self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
         self.setWindowIcon(QIcon(str(APP_ICON)))
         self.resize(1080, 720)
         geometry = self.settings.value('geometry')
@@ -63,13 +64,22 @@ class LindoMainWindow(QMainWindow):
         self._status_owner = None
         self._empty_workspace = None
         self._manager = None
+        self._about_dialogs = {}
+        self._shortcuts_dialog = None
+        self._selector_position = self.settings.value('selector/position', 'top')
+        if self._selector_position not in ('top', 'right', 'left'):
+            self._selector_position = 'top'
+        self._selector_labels = self.settings.value('selector/labels', True, type=bool)
+        self._selector_logos = self.settings.value('selector/logos', True, type=bool)
+        if not self._selector_labels and not self._selector_logos:
+            self._selector_labels = True
         central = QWidget(self)
-        outer = QVBoxLayout(central)
+        outer = self._outer = QBoxLayout(QBoxLayout.Direction.TopToBottom, central)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         self.engine_selector = QWidget(central)
         self.engine_selector.setObjectName('engineSelector')
-        selection = QHBoxLayout(self.engine_selector)
+        selection = self._selection = QBoxLayout(QBoxLayout.Direction.LeftToRight, self.engine_selector)
         selection.setContentsMargins(6, 4, 6, 4)
         selection.setSpacing(6)
         self.engine_buttons = QButtonGroup(self)
@@ -84,6 +94,11 @@ class LindoMainWindow(QMainWindow):
         self._engine_menu.addAction('Engine Manager…', self.show_engine_manager)
         self._engine_menu.addAction('Refresh Availability', self.refresh_engines)
         self._engine_menu.addSeparator()
+        self._previous_action = self._engine_menu.addAction('Previous Engine', lambda: self.cycle_engine(-1))
+        self._previous_action.setShortcuts([QKeySequence('Ctrl+Left'), QKeySequence('Ctrl+Up')])
+        self._next_action = self._engine_menu.addAction('Next Engine', lambda: self.cycle_engine(1))
+        self._next_action.setShortcuts([QKeySequence('Ctrl+Right'), QKeySequence('Ctrl+Down')])
+        self._engine_menu.addSeparator()
         self._engine_menu.addAction('Install Engine…', self.install_engine_dialog)
         self._engine_menu.addAction('Open User Engines Folder', lambda: self.open_engine_folder(user_engine_root()))
         self._engine_menu.addAction('Open Application Engines Folder', lambda: self.open_engine_folder(application_engine_root()))
@@ -91,10 +106,8 @@ class LindoMainWindow(QMainWindow):
         exit_action = self._empty_file_menu.addAction('Exit', self.close)
         self._empty_exit_action = exit_action
         exit_action.setShortcut('Ctrl+Q')
-        self._empty_help_menu = QMenu('&Help', self)
-        self._empty_documentation_action = self._empty_help_menu.addAction('Documentation', self.show_documentation)
-        self._empty_documentation_action.setShortcut('F1')
-        self._empty_help_menu.addAction(f'About {self.application_name}', self.show_about)
+        self._build_selector_menu()
+        self._build_help_source()
         # Keep the native menu bar and its top-level QMenu/QAction identities
         # for the lifetime of the host. Engine switches only change contents.
         self._host_file_menu = QMenu('&File', self)
@@ -104,12 +117,14 @@ class LindoMainWindow(QMainWindow):
         self._permanent_menus = (self._host_file_menu, self._host_view_menu,
                                  self._host_operation_menu, self._engine_menu,
                                  self._host_help_menu)
+        self._menu_projections = {menu: MenuProjection(menu) for menu in self._permanent_menus if menu is not self._engine_menu}
         for menu in self._permanent_menus:
             if menu is not None:
                 self.menuBar().addMenu(menu)
         for spec in self.registry.specs():
             button = QToolButton(self.engine_selector)
             button.setText(spec.name)
+            button.setAccessibleName(spec.name)
             button.setIcon(QIcon(str(spec.logo)))
             button.setIconSize(QSize(28, 28))
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -122,6 +137,8 @@ class LindoMainWindow(QMainWindow):
         selection.addStretch(1)
         self.engine_selector.setVisible(bool(self._buttons))
         self.active_engine_id = None
+        self._apply_selector()
+        QApplication.instance().installEventFilter(self)
         self._show_empty_workspace()
         self._update_availability()
         self._select_initial_engine()
@@ -134,7 +151,139 @@ class LindoMainWindow(QMainWindow):
         self._shutdown_timer.timeout.connect(self._advance_shutdown)
 
     def engine_selector_height(self):
-        return self.engine_selector.sizeHint().height()
+        return self.engine_selector.sizeHint().height() if self._buttons and self._selector_position == 'top' else 0
+
+    def engine_selector_width(self):
+        return self.engine_selector.sizeHint().width() if self._buttons and self._selector_position != 'top' else 0
+
+    def _build_selector_menu(self):
+        self._selector_source = QMenu('Engine Selector', self)
+        self._selector_group = QActionGroup(self)
+        self._selector_group.setExclusive(True)
+        self._selector_positions = {}
+        for key, name in (('top', 'Top'), ('right', 'Right Sidebar'), ('left', 'Left Sidebar')):
+            action = self._selector_source.addAction(name)
+            action.setCheckable(True)
+            self._selector_group.addAction(action)
+            action.setChecked(key == self._selector_position)
+            action.triggered.connect(lambda _checked=False, pos=key: self.set_selector_position(pos))
+            self._selector_positions[key] = action
+        self._selector_source.addSeparator()
+        self._labels_action = self._selector_source.addAction('Show Labels')
+        self._logos_action = self._selector_source.addAction('Show Logos')
+        for action, value, field in ((self._labels_action, self._selector_labels, 'labels'),
+                                     (self._logos_action, self._selector_logos, 'logos')):
+            action.setCheckable(True)
+            action.setChecked(value)
+            action.triggered.connect(lambda checked, name=field: self._set_selector_display(name, checked))
+        self._view_source = QMenu('&View', self)
+        self._view_separator = self._view_source.addSeparator()
+        self._view_source.addMenu(self._selector_source)
+
+    def set_selector_position(self, position):
+        if position not in self._selector_positions:
+            raise ValueError('Invalid engine selector placement')
+        self._selector_position = position
+        self._selector_positions[position].setChecked(True)
+        self._apply_selector()
+
+    def _set_selector_display(self, field, checked):
+        old = getattr(self, '_selector_' + field)
+        setattr(self, '_selector_' + field, bool(checked))
+        if not self._selector_labels and not self._selector_logos:
+            setattr(self, '_selector_' + field, old)
+        self._apply_selector()
+
+    def _apply_selector(self):
+        side = self._selector_position != 'top'
+        self._outer.setDirection(QBoxLayout.Direction.LeftToRight if side else QBoxLayout.Direction.TopToBottom)
+        self._outer.removeWidget(self.engine_selector)
+        self._outer.insertWidget(1 if self._selector_position == 'right' else 0, self.engine_selector)
+        self._selection.setDirection(QBoxLayout.Direction.TopToBottom if side else QBoxLayout.Direction.LeftToRight)
+        self.engine_selector.setSizePolicy(QSizePolicy.Policy.Fixed if side else QSizePolicy.Policy.Expanding,
+                                           QSizePolicy.Policy.Expanding if side else QSizePolicy.Policy.Fixed)
+        style = (Qt.ToolButtonStyle.ToolButtonTextBesideIcon if self._selector_labels and self._selector_logos
+                 else Qt.ToolButtonStyle.ToolButtonTextOnly if self._selector_labels else Qt.ToolButtonStyle.ToolButtonIconOnly)
+        for key, button in self._buttons.items():
+            button.setToolButtonStyle(style)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding if side else QSizePolicy.Policy.Fixed,
+                                 QSizePolicy.Policy.Fixed)
+        self._labels_action.setChecked(self._selector_labels)
+        self._logos_action.setChecked(self._selector_logos)
+        self._labels_action.setEnabled(self._selector_logos)
+        self._logos_action.setEnabled(self._selector_labels)
+        self._selection.invalidate()
+        self._selection.activate()
+        self._outer.invalidate()
+        self.settings.setValue('selector/position', self._selector_position)
+        self.settings.setValue('selector/labels', self._selector_labels)
+        self.settings.setValue('selector/logos', self._selector_logos)
+        if self.active_workspace is not None:
+            self.active_workspace.apply_engine_geometry()
+
+    def cycle_engine(self, direction):
+        if self.shutting_down or self._confirming_shutdown:
+            return
+        keys = [spec.id for spec in self.registry.specs()]
+        if not keys:
+            return
+        index = keys.index(self.active_engine_id) if self.active_engine_id in keys else (-1 if direction > 0 else 0)
+        for offset in range(1, len(keys)+1):
+            key = keys[(index + offset*direction) % len(keys)]
+            if self.registry.availability(key).selectable and self.activate_engine(key):
+                return
+
+    def eventFilter(self, watched, event):
+        # Ctrl+arrows belong to host navigation even when a source/search
+        # text field would otherwise claim them as word/cursor movement.
+        if (event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress)
+                and isinstance(watched, QWidget) and watched.window() is self
+                and not self.shutting_down and not self._confirming_shutdown
+                and event.modifiers() == Qt.KeyboardModifier.ControlModifier
+                and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down)):
+            if not (self._previous_action.isEnabled() if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Up)
+                    else self._next_action.isEnabled()):
+                return super().eventFilter(watched, event)
+            event.accept()
+            if event.type() == QEvent.Type.KeyPress:
+                self.cycle_engine(-1 if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Up) else 1)
+            return True
+        return super().eventFilter(watched, event)
+
+    def _build_help_source(self):
+        source = self._help_source = QMenu('&Help', self)
+        self._felina_doc = source.addAction('Felina Fetcher Documentation', lambda: self.show_documentation())
+        self._engine_doc = source.addAction('Engine Documentation', lambda: self.show_documentation(self._active_spec()))
+        source.addSeparator()
+        self._shortcut_help = source.addAction('Keyboard Shortcuts', self.show_keyboard_shortcuts)
+        self._shortcut_help.setShortcut('Ctrl+Shift+/')
+        source.addSeparator()
+        source.addAction('Felina Fetcher GitHub Repository', lambda: self.open_github_repository())
+        self._engine_repo = source.addAction('Engine GitHub Repository', lambda: self.open_github_repository(self._active_spec()))
+        source.addAction('Felina Fetcher Report an Issue', lambda: self.report_an_issue())
+        self._engine_issue = source.addAction('Engine Report an Issue', lambda: self.report_an_issue(self._active_spec()))
+        self._about_separator = source.addSeparator()
+        source.addAction('About Felina Fetcher', lambda: self.show_about())
+        self._engine_about = source.addAction('About Engine', lambda: self.show_about(self._active_spec()))
+
+    def _help_actions(self, source):
+        spec = self._active_spec()
+        name = spec.name if spec else 'Engine'
+        for action, label in ((self._engine_doc, f'{name} Documentation'),
+                              (self._engine_repo, f'{name} GitHub Repository'),
+                              (self._engine_issue, f'{name} Report an Issue'),
+                              (self._engine_about, f'About {name}')):
+            action.setText(label)
+            action.setVisible(spec is not None)
+            action.setEnabled(spec is not None)
+        self._felina_doc.setShortcut('Shift+F1' if spec else 'F1')
+        self._engine_doc.setShortcut('F1' if spec else '')
+        actions = self._help_source.actions()
+        if source is not None and source.actions():
+            index = actions.index(self._about_separator)
+            actions[index:index] = [self._about_separator, *source.actions()]
+            # Separate the supplemental engine commands from the paired Abouts.
+        return actions
 
     def construct_engine_workspace(self, workspace_type):
         # Constructors build widgets and restore settings, but do not start
@@ -143,7 +292,6 @@ class LindoMainWindow(QMainWindow):
         before = set(self.engine_stack.children())
         try:
             workspace = workspace_type(self)
-            self._configure_layout_shortcuts(workspace)
             return workspace
         except Exception:
             for child in self.engine_stack.children():
@@ -156,49 +304,20 @@ class LindoMainWindow(QMainWindow):
                     child.deleteLater()
             raise
 
-    @staticmethod
-    def _configure_layout_shortcuts(workspace):
-        # API 2 transitional bridge: infer semantic positions from action labels,
-        # never from an engine ID or its internal integer ordering.
-        from PyQt6.QtGui import QKeySequence
-        actions = getattr(workspace, "layout_actions", {})
-        found = {}
-        for action in actions.values():
-            label = action.text().casefold()
-            for position in ("top", "right", "bottom", "left"):
-                if label.endswith(position) or label.endswith(position + " sidebar"):
-                    found[position] = action
-        if len(found) != 4:
-            return
-        ordered = [found[k] for k in ("top", "right", "bottom", "left")]
-        for index, action in enumerate(ordered, 1):
-            action.setShortcut(QKeySequence(f"Ctrl+{index}"))
-        for menu in workspace.findChildren(QMenu):
-            existing = menu.actions()
-            if not all(a in existing for a in ordered):
-                continue
-            # Reorder four existing layout actions and discard old separators
-            # inside their contiguous group; preserve unrelated actions.
-            first = min(existing.index(a) for a in ordered)
-            last = max(existing.index(a) for a in ordered)
-            group = existing[first:last+1]
-            if not all(a in ordered or a.isSeparator() for a in group):
-                continue
-            anchor = existing[last+1] if last+1 < len(existing) else None
-            for action in group:
-                menu.removeAction(action)
-            for action in ordered:
-                menu.insertAction(anchor, action) if anchor is not None else menu.addAction(action)
-            break
-
     def _show_empty_workspace(self):
         self._detach_status()
         self.active_engine_id = None
+        self.setWindowTitle(f'{APP_NAME} {APP_VERSION}')
         self.setMinimumSize(440, 300)
         if self._empty_workspace is None:
             page = QWidget(self.engine_stack)
             layout = QVBoxLayout(page)
             layout.addStretch(1)
+            logo = QLabel(page)
+            logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            logo.setPixmap(QPixmap(str(APP_ICON)).scaled(160, 160, Qt.AspectRatioMode.KeepAspectRatio,
+                                                        Qt.TransformationMode.SmoothTransformation))
+            layout.addWidget(logo)
             heading = QLabel('No engine active', page)
             heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(heading)
@@ -217,7 +336,7 @@ class LindoMainWindow(QMainWindow):
             self._empty_workspace = page
             self.engine_stack.addWidget(page)
         self.engine_stack.setCurrentWidget(self._empty_workspace)
-        self._replace_menus([self._empty_file_menu.menuAction(), self._empty_help_menu.menuAction()])
+        self._replace_menus([self._empty_file_menu.menuAction()])
         self.statusBar().show()
         self.statusBar().showMessage('No engine active')
         self._sync_selection()
@@ -227,9 +346,7 @@ class LindoMainWindow(QMainWindow):
         # particular, a desktop AppMenu must not see an empty root menu tree.
         empty = self._empty_file_menu.menuAction() in actions
         self._empty_file_menu.setEnabled(empty)
-        self._empty_help_menu.setEnabled(empty)
         self._empty_exit_action.setShortcut("Ctrl+Q" if empty else "")
-        self._empty_documentation_action.setShortcut("F1" if empty else "")
         sources = {action.text(): action.menu() for action in actions}
         operation = next((menu for name, menu in sources.items()
                           if name not in ('&File', '&View', '&Help')), None)
@@ -237,29 +354,24 @@ class LindoMainWindow(QMainWindow):
                                (self._host_view_menu, sources.get('&View')),
                                (self._host_operation_menu, operation),
                                (self._host_help_menu, sources.get('&Help'))):
-            # Actions and nested submenus retain their engine owner. Remove
-            # only associations with the host menu, never delete actions.
-            desired = tuple(source.actions()) if source is not None else ()
-            # Insert the new contribution before removing obsolete actions.
-            # Never empty a live File/View/operation/Help menu in the middle
-            # of a switch: native exporters may observe each action event.
             if target.isVisible():
                 target.hide()
-            for index, action in enumerate(desired):
-                current = target.actions()
-                if index < len(current) and current[index] is action:
-                    continue
-                if index < len(current):
-                    target.insertAction(current[index], action)
-                else:
-                    target.addAction(action)
-            for action in tuple(target.actions()):
-                if action not in desired:
-                    target.removeAction(action)
+            if target is self._host_view_menu:
+                entries = ([] if source is None else [*source.actions(), self._view_separator])
+                self._menu_projections[target].project(self._view_source, entries=[*entries, self._selector_source.menuAction()])
+                present = True
+            elif target is self._host_help_menu:
+                self._menu_projections[target].project(self._help_source, entries=self._help_actions(source))
+                present = True
+            else:
+                self._menu_projections[target].project(source)
+                present = source is not None
             if source is not None:
                 target.setTitle(source.title())
-            target.menuAction().setVisible(source is not None)
-            target.setEnabled(source is not None)
+            target.menuAction().setVisible(present)
+            target.setEnabled(present)
+        if self._shortcuts_dialog is not None:
+            self._shortcuts_dialog.close()
 
     def _sync_selection(self):
         self.engine_buttons.setExclusive(False)
@@ -292,6 +404,9 @@ class LindoMainWindow(QMainWindow):
         self.statusBar().clearMessage()
         if self.engine_stack.indexOf(workspace) < 0:
             self.engine_stack.addWidget(workspace)
+        self.active_engine_id = engine_id
+        spec = self._active_spec()
+        self.setWindowTitle(f'{spec.name} {spec.version} — {APP_NAME} {APP_VERSION}')
         self._replace_menus(workspace.engine_menu_actions())
         self._status_widget = workspace.engine_status
         self._status_owner = workspace
@@ -372,6 +487,9 @@ class LindoMainWindow(QMainWindow):
             button = self._buttons[spec.id]
             button.setEnabled(state.selectable and not self.shutting_down)
             button.setToolTip(f'{spec.name} {spec.version} — {state.state}\n{redact(state.detail)}')
+        can_cycle = sum(self.registry.availability(spec.id).selectable for spec in self.registry.specs()) > 1
+        self._previous_action.setEnabled(can_cycle)
+        self._next_action.setEnabled(can_cycle)
         self._update_activity()
         if self._manager is not None:
             self._populate_engine_manager()
@@ -493,6 +611,11 @@ class LindoMainWindow(QMainWindow):
             return
         self.shutting_down = True
         self._activity_timer.stop()
+        QApplication.instance().removeEventFilter(self)
+        if self._shortcuts_dialog is not None:
+            self._shortcuts_dialog.close()
+        for dialog in tuple(self._about_dialogs.values()):
+            dialog.close()
         if self._manager is not None:
             self._manager.hide()
         self.engine_selector.setEnabled(False)
@@ -532,49 +655,61 @@ class LindoMainWindow(QMainWindow):
             workspace.finish_after_event_loop()
         self._complete_if_ready()
 
-    def show_documentation(self):
-        spec = self._active_spec()
+    def show_documentation(self, spec=None):
         readme = spec.documentation if spec and spec.documentation else PACKAGE / 'docs/README.md'
-        if readme.is_file():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(readme)))
-        else:
-            QMessageBox.information(self, self.application_name, 'Documentation was not found.')
+        if readme.is_file() and QDesktopServices.openUrl(QUrl.fromLocalFile(str(readme))):
+            return
+        QMessageBox.information(self, APP_NAME, f'Could not open documentation: {readme}')
 
     def _active_spec(self):
         return next((spec for spec in self.registry.specs() if spec.id == self.active_engine_id), None)
 
-    def open_github_repository(self):
-        spec = self._active_spec()
-        QDesktopServices.openUrl(QUrl(spec.repository if spec and spec.repository else REPOSITORY))
+    def open_github_repository(self, spec=None):
+        QDesktopServices.openUrl(QUrl(spec.repository if spec else REPOSITORY))
 
-    def report_an_issue(self):
-        spec = self._active_spec()
-        QDesktopServices.openUrl(QUrl((spec.repository if spec and spec.repository else REPOSITORY) + '/issues/new'))
+    def report_an_issue(self, spec=None):
+        QDesktopServices.openUrl(QUrl((spec.repository if spec else REPOSITORY) + '/issues'))
 
-    def show_about(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle('About Felina Fetcher')
-        dialog.setWindowIcon(self.windowIcon())
-        dialog.setMinimumWidth(390)
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(24, 22, 24, 18)
-        logo = QLabel(dialog)
-        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        pixmap = QPixmap(str(APP_ICON))
-        if not pixmap.isNull():
-            logo.setPixmap(pixmap.scaled(112, 112, Qt.AspectRatioMode.KeepAspectRatio,
-                                         Qt.TransformationMode.SmoothTransformation))
-            layout.addWidget(logo)
-        for content in (f'<h2>{APP_NAME}</h2>', f'Version {APP_VERSION}', f'<b>{TAGLINE}</b>', 'Discovered engines: <b>' + ' · '.join(html.escape(f'{spec.name} {spec.version} ({self.registry.availability(spec.id).state})') for spec in self.registry.specs()) + '</b>', f'<a href="{REPOSITORY}">Felina Fetcher repository</a>', 'Bruno Machado (<a href="https://github.com/brunonlinespace">brunonlinespace</a>)', 'GNU GPL v3 or later', f'Configuration: {html.escape(str(self.config_directory))}'):
-            label = QLabel(content, dialog)
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            label.setWordWrap(True)
-            label.setOpenExternalLinks(True)
-            layout.addWidget(label)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok, parent=dialog)
-        buttons.accepted.connect(dialog.accept)
-        layout.addWidget(buttons)
-        dialog.exec()
+    def show_about(self, spec=None):
+        key = spec.id if spec else 'felina-fetcher'
+        existing = self._about_dialogs.get(key)
+        if existing is not None:
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+        if spec:
+            name, version, icon, repository = spec.name, spec.version, spec.logo, spec.repository
+            tagline = 'Felina Fetcher engine'
+            description = 'An independently installed engine for the Felina Fetcher modular web harvesting workbench.'
+            workspace = self.registry.existing_workspace(spec.id)
+            settings = getattr(workspace, 'settings', None)
+            config_file = settings.fileName() if isinstance(settings, QSettings) else getattr(workspace, 'config_file', 'Not declared by engine')
+        else:
+            name, version, icon, repository = APP_NAME, APP_VERSION, APP_ICON, REPOSITORY
+            tagline = TAGLINE
+            description = 'A desktop workbench for independently installed web harvesting engines. Compatible with Suite Pythoine as a single Extension.'
+            config_file = self.config_file
+        dialog = about_dialog(self, name, version, icon, tagline, description, repository, config_file)
+        self._about_dialogs[key] = dialog
+        dialog.finished.connect(lambda _result: self._about_dialogs.pop(key, None))
+        dialog.show()
+        return dialog
+
+    def show_keyboard_shortcuts(self):
+        if self._shortcuts_dialog is not None:
+            self._shortcuts_dialog.show()
+            self._shortcuts_dialog.raise_()
+            self._shortcuts_dialog.activateWindow()
+            return self._shortcuts_dialog
+        dialog = shortcuts_dialog(self)
+        self._shortcuts_dialog = dialog
+        dialog.finished.connect(lambda _result: setattr(self, '_shortcuts_dialog', None))
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+        dialog.search.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        return dialog
 
 
 def _run_host_smoke_test(app):
@@ -585,7 +720,7 @@ def _run_host_smoke_test(app):
         window = LindoMainWindow(directory)
         window.show()
         app.processEvents()
-        ok = window.windowTitle() == APP_NAME and window._engine_menu.menuAction() in window.menuBar().actions()
+        ok = window.windowTitle().endswith(f'{APP_NAME} {APP_VERSION}') and window._engine_menu.menuAction() in window.menuBar().actions()
         for spec in window.registry.specs():
             state = window.registry.availability(spec.id)
             write_console(f'{spec.name}: {state.state}')

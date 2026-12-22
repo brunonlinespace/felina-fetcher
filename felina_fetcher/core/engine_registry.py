@@ -5,6 +5,7 @@ from importlib.metadata import version, PackageNotFoundError
 import re
 from pathlib import Path
 from typing import Callable
+from .payload import API_VERSION, require_engine_api
 
 @dataclass(frozen=True)
 class EngineSpec:
@@ -12,12 +13,12 @@ class EngineSpec:
     name: str
     version: str
     logo: Path
-    create_workspace: Callable
+    describe_workspace: Callable
     modules: tuple[str, ...] = ()
     dependencies: tuple[str, ...] = ()
     optional_dependencies: tuple[str, ...] = ()
     version_requirements: tuple[tuple[str, str, str], ...] = ()
-    contract_version: int = 2
+    contract_version: int = API_VERSION
     commands: tuple[tuple[str, Callable], ...] = ()
     documentation: Path | None = None
     repository: str = ""
@@ -76,6 +77,7 @@ class EngineRegistry:
         self._failures = {}
 
     def register(self, spec):
+        require_engine_api(spec.contract_version)
         if spec.id in self._specs:
             raise ValueError(f'Duplicate engine: {spec.id}')
         self._specs[spec.id] = spec
@@ -134,12 +136,9 @@ class EngineRegistry:
             raise EngineUnavailable(status.detail)
         if engine_id not in self._workspaces:
             try:
-                factory = self._specs[engine_id].create_workspace
-                if self._specs[engine_id].contract_version == 3:
-                    from ..gui.universal_workspace import create_bound_workspace
-                    self._workspaces[engine_id] = create_bound_workspace(host, factory(), engine_id)
-                else:
-                    self._workspaces[engine_id] = factory(host)
+                from ..gui.universal_workspace import create_bound_workspace
+                descriptor = self._specs[engine_id].describe_workspace()
+                self._workspaces[engine_id] = create_bound_workspace(host, descriptor, engine_id)
             except Exception as exc:
                 self.fail(engine_id, f'{type(exc).__name__}: {exc}')
                 raise

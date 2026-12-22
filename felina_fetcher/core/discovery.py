@@ -1,4 +1,4 @@
-"""Lindo API 2: metadata-only discovery, explicit package-local lazy loading."""
+"""Lindo API 3: metadata-only discovery, explicit package-local lazy loading."""
 from collections import defaultdict
 from importlib import import_module, invalidate_caches
 from importlib.util import spec_from_file_location, module_from_spec
@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from .engine_registry import EngineSpec
 from .paths import engine_stores
-from .payload import validate, API_VERSION
+from .payload import validate, API_VERSION, repository_url
 
 CONTRACT_VERSION = API_VERSION
 NAMESPACE = 'felina_fetcher.engines'
@@ -47,13 +47,13 @@ def _callable(root, meta, fingerprint, target):
 def _spec(root, m, fingerprint):
     return EngineSpec(
         id=m['id'], name=m['name'], version=m['version'],
-        logo=root/m['logo'], create_workspace=_callable(root,m,fingerprint,m['entry_point']),
+        logo=root/m['logo'], describe_workspace=_callable(root,m,fingerprint,m['entry_point']),
         modules=tuple(NAMESPACE+'.'+m['package']+'.'+n for n in m['modules']),
         dependencies=tuple(m['dependencies']), optional_dependencies=tuple(m['optional_dependencies']),
         version_requirements=tuple(tuple(v) for v in m['version_requirements']),
         contract_version=m['api_version'],
         commands=tuple((flag,_callable(root,m,fingerprint,target)) for flag,target in m['commands'].items()),
-        documentation=root/m['documentation'], repository=m['repository'],
+        documentation=root/m['documentation'], repository=repository_url(m['id']),
         source_package=m['package'], source_directory=root, fingerprint=fingerprint,
         foundation_version=m['foundation_version'])
 

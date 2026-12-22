@@ -16,7 +16,7 @@ import tempfile
 import zipfile
 
 API_VERSION = 3
-SUPPORTED_API_VERSIONS = (2, 3)
+SUPPORTED_API_VERSIONS = (API_VERSION,)
 META = 'engine.json'
 MANIFEST = 'ENGINE_MANIFEST.sha256'
 ID = re.compile(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z')
@@ -105,6 +105,23 @@ def validate_png(path):
     raise ValueError('Incomplete PNG logo')
 
 
+def require_engine_api(value):
+    """Reject obsolete/future API before importing package code."""
+    if type(value) is not int:
+        raise ValueError('Invalid engine API; expected integer API 3')
+    if value == 2:
+        raise ValueError('Unsupported engine API 2: its independent GUI is retired. '
+                         'Close all Felina Fetcher instances, replace this engine directory '
+                         'with an API 3 release, and restart. Do not edit engine.json to bypass this check.')
+    if value not in SUPPORTED_API_VERSIONS:
+        raise ValueError(f'Unsupported engine API {value}; this host requires API {API_VERSION}. '
+                         'Use a compatible engine and host release.')
+
+
+def repository_url(engine_id):
+    return "https://github.com/brunonlinespace/" + engine_id
+
+
 def metadata(root):
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
@@ -118,8 +135,9 @@ def metadata(root):
                 'dependencies','optional_dependencies','version_requirements','commands'}
     if not isinstance(m, dict) or set(m) != required:
         raise ValueError('Invalid engine metadata fields')
-    if type(m['schema']) is not int or m['schema'] != 2 or type(m['api_version']) is not int or m['api_version'] not in SUPPORTED_API_VERSIONS:
-        raise ValueError(f'Unsupported engine schema/API; expected one of {SUPPORTED_API_VERSIONS}')
+    if type(m['schema']) is not int or m['schema'] != 2:
+        raise ValueError('Unsupported engine schema; expected schema 2')
+    require_engine_api(m['api_version'])
     for key in ('id','name','version','foundation_version','package','publisher_id','repository','logo','documentation','entry_point'):
         if not isinstance(m[key],str) or not m[key] or len(m[key])>512 or any(ord(c)<32 for c in m[key]):
             raise ValueError('Invalid engine ' + key)
@@ -127,7 +145,7 @@ def metadata(root):
         raise ValueError('Engine identity/package/directory mismatch')
     if not VERSION.fullmatch(m['version']) or not VERSION.fullmatch(m['foundation_version']):
         raise ValueError('Expected ordinary three-part versions')
-    if m['publisher_id'] != 'brunonlinespace' or m['repository'] != 'https://github.com/pythoine/' + m['id']:
+    if m['publisher_id'] != 'brunonlinespace' or m['repository'] not in {repository_url(m['id']), 'https://github.com/pythoine/' + m['id']}:
         raise ValueError('Unexpected engine publisher or repository identity')
     for key in ('modules','dependencies','optional_dependencies'):
         _strings(m[key], key)

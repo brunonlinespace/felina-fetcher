@@ -77,12 +77,14 @@ class SbooqydooHostTests(unittest.TestCase):
         self.assertIs(self.host.active_workspace,w); self.assertEqual(self.host.engine_stack.count(),3)
         self.assertEqual(w.start_action.shortcut().toString(),'F5')
         self.assertTrue(self.host.statusBar().isHidden())
-        # Inspect the real host About dialog without blocking the test.
-        captured=[]
-        def inspect(dialog):
-            captured.extend(label.text() for label in dialog.findChildren(QLabel)); return 0
-        with patch.object(QDialog,'exec',inspect): self.host.show_about()
-        self.assertTrue(any('Sbooqydoo 0.2.0' in text and 'Youlina 0.3.4' in text for text in captured))
+        # Distinct host and engine Abouts use the actual installed identities.
+        host_about = self.host.show_about()
+        self.assertEqual(host_about.windowTitle(), 'About — Felina Fetcher')
+        engine_about = self.host.show_about(self.host._active_spec())
+        self.assertEqual(engine_about.windowTitle(), 'About — Sbooqydoo')
+        captured = [label.text() for label in engine_about.findChildren(QLabel)]
+        self.assertIn('Version 0.2.0', captured)
+        engine_about.close(); host_about.close()
 
     def test_offline_restore_duplicates_and_extraction_data(self):
         from felina_fetcher.engines.sbooqydoo.bookmark_engine import BookmarkResult, write_results_csv, load_analysis_reports

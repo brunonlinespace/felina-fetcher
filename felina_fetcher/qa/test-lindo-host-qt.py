@@ -28,6 +28,10 @@ class HostTests(unittest.TestCase):
         self.legacy = self.home/'.config/brunonlinespace/qrawlina/qrawlina.conf'
         self.legacy.parent.mkdir(parents=True)
         self.legacy.write_text('[General]\nworkers=31\n')
+        from PyQt6.QtCore import QSettings
+        config = self.home/'.config/brunonlinespace/felina-fetcher/felina-fetcher.conf'
+        settings = QSettings(str(config), QSettings.Format.IniFormat)
+        settings.setValue('active_engine', 'qrawlina'); settings.sync()
         self.host = LindoMainWindow()
         self.w = self.host.active_workspace
         self.addCleanup(self.cleanup_host)
@@ -42,7 +46,7 @@ class HostTests(unittest.TestCase):
         self.assertNotIsInstance(self.w,QMainWindow)
         self.assertFalse(self.w.isWindow())
         self.assertEqual(self.host.engine_stack.count(),1)
-        self.assertEqual(self.host.windowTitle(),'Felina Fetcher')
+        self.assertEqual(self.host.windowTitle(),'Qrawlina 0.4.1 — Felina Fetcher 0.2.7')
         self.assertIs(self.host.registry.workspace('qrawlina',self.host),self.w)
         self.assertEqual([a.text() for a in self.host.menuBar().actions()],['&File','&View','&Crawl','&Engines','&Help'])
 

@@ -46,7 +46,7 @@ def fixture(key="unseen"):
 class ContractTests(unittest.TestCase):
     def test_versions(self):
         self.assertEqual(API_VERSION, 3)
-        self.assertEqual(SUPPORTED_API_VERSIONS, (2,3))
+        self.assertEqual(SUPPORTED_API_VERSIONS, (3,))
     def test_semantic_shortcut_order(self):
         self.assertEqual([(name, key) for _,name,key in LAYOUTS],
                          [("Top","Ctrl+1"),("Right Sidebar","Ctrl+2"),
@@ -172,7 +172,7 @@ class NativeFixtureTests(unittest.TestCase):
         from felina_fetcher.gui.universal_workspace import UniversalWorkspace
         with tempfile.TemporaryDirectory() as d, patch("felina_fetcher.gui.main_window.discover_specs") as discover:
             specs=tuple(EngineSpec(id=key,name=key.title(),version="0.0.1",logo=Path(d)/"missing.png",
-                       create_workspace=lambda key=key: fixture(key),contract_version=3) for key in ("unseen","another"))
+                       describe_workspace=lambda key=key: fixture(key),contract_version=3) for key in ("unseen","another"))
             discover.return_value=specs
             host=LindoMainWindow(Path(d))
             try:

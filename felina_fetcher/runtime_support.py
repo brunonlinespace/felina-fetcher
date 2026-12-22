@@ -12,6 +12,7 @@ def collection_anchors():
     import urllib3.util.retry
     import argparse, concurrent.futures, csv, email.utils, html, http, ipaddress
     import itertools, mimetypes, queue, signal, subprocess, tempfile, threading
+    import sqlite3, xml.etree.ElementTree, zipfile
     import PyQt6.QtWidgets, PyQt6.QtCore, PyQt6.QtGui
     import felina_fetcher.engines, felina_fetcher.engine_api
-    import felina_fetcher.core.engine_contract, felina_fetcher.core.product, felina_fetcher.core.review_preferences
+    import felina_fetcher.core.engine_contract, felina_fetcher.core.product

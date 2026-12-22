@@ -1,10 +1,18 @@
-# Lindo Engine API 3 — Felina Fetcher 0.2.4
+# Lindo Engine API 3 — Felina Fetcher 0.2.7
+
+## 0.2.7 host presentation
+
+The API 3 descriptors, schema 2 fields, payload integrity rules, processing contracts and worker dispatch are unchanged. Selector placement, labels/logos, engine cycling, About, shortcut catalogue, title bar and paired Help commands are host responsibilities. Engine documentation remains the validated package-local path. Public repository and Issues links are derived from the validated engine ID under `https://github.com/brunonlinespace/`; the repository field must use that canonical namespace for new packages. The exact previously issued API 3 manifests still identify the same ID under the former pythoine namespace; those unmodified packages are accepted, without mutating their metadata or processing identities. No earlier API is accepted.
+
+## 0.2.6 native menu ownership
+
+The host's permanent menu projections own all exported QAction and QMenu identities. Private controller actions remain operational state holders; their logical shortcuts are projected to the host's active proxy, which owns real shortcut registration. On switching, callbacks are rebound, inactive entries hidden/disabled and shortcut registrations cleared. Common actions/submenus are reused by semantic key; no private QAction is inserted into the native menu tree. Engine descriptors and controller callbacks are unchanged. Do not insert private menus into the host menu bar. SQLite and XML collection anchors extend the shared runtime for Librina without adding a third-party package.
 
 ## API 3: framework-owned presentation
 
-API 2 is supported unchanged during migration. API 3 uses schema 2 with `api_version: 3` and a package-local zero-argument `entry_point` returning a `WorkspaceSpec`. Discovery still imports no package. The host, not the engine, constructs and owns the QWidget hierarchy. Controllers are trusted plain Python classes, not QWidget subclasses; framework-owned methods cannot be overridden. This is a presentation boundary, not a security sandbox.
+API 3 is the sole supported contract from Felina Fetcher 0.2.5. API 3 uses schema 2 with `api_version: 3` and a package-local zero-argument `entry_point` returning a `WorkspaceSpec`. Discovery still imports no package. The host, not the engine, constructs and owns the QWidget hierarchy. Controllers are trusted plain Python classes, not QWidget subclasses; framework-owned methods cannot be overridden. This is a presentation boundary, not a security sandbox.
 
-The public descriptors are imported from `felina_fetcher.engine_api`: `WorkspaceSpec`, `SourceSpec`, `ConfigurationSpec`, `FieldSpec`, `ReviewSpec`, `PreviewSpec`, `ActionSpec`, `ActionGroupSpec`, `MenuSpec`, `StatusSpec`. The implementation and exact constructor signatures are in `core/workspace_spec.py`; see Qrawlina 0.4.1, Youlina 0.3.4 Sbooqydoo 0.2.0 and Syndina 0.0.6 entry.py for production declarations and QA test-workspace-api3.py for an unrelated synthetic fixture.
+The public descriptors are imported from `felina_fetcher.engine_api`: `WorkspaceSpec`, `SourceSpec`, `ConfigurationSpec`, `FieldSpec`, `ReviewSpec`, `PreviewSpec`, `ActionSpec`, `ActionGroupSpec`, `MenuSpec`, `StatusSpec`. The implementation and exact constructor signatures are in `core/workspace_spec.py`; see Qrawlina 0.4.1, Youlina 0.3.4, Sbooqydoo 0.2.0 Syndina 0.0.6 and Librina 0.0.5 entry.py for production declarations and QA test-workspace-api3.py for an unrelated synthetic fixture.
 
 - SOURCE: labeled text/URL input, optional normalization/drop/submit callback and optional browse action.
 - CONFIGURATION: declarative text, check, integer, choice, editable integer-choice and action fields; common destination and log controls.
@@ -26,7 +34,7 @@ API 3 in 0.2.2 supports the original declarations without modification and adds 
 - ConfigurationSpec.destination_key identifies the controller's folder attribute; default remains download_folder.
 - ReviewSpec.sorting_enabled defaults to True; False preserves a controller's deliberate insertion order for hierarchical/numeric groups. context_callback(tree, point) attaches an operation-specific context menu without a duplicate review widget builder.
 - WorkspaceSpec.secondary_actions declares additional text-only operations in the shared PROGRESS row. The controller may call _sync_primary_toggle_button(running, idle_action="...") to bind an alternate declared action while idle; the default remains start_action. on_workspace_deactivated() can hide an engine-specific nonmodal dialog without overriding framework lifecycle.
-- Sbooqydoo 0.2.0 requires these 0.2.3 host capabilities. No identity-specific branching or mandatory new declarations for legacy clients.
+- Sbooqydoo 0.2.0 requires these 0.2.3 host capabilities. No identity-specific branching or mandatory new declarations for earlier API 3 clients.
 - 0.2.4: SourceSpec.selector_key/selector_label declare an optional editable provider/source-choice combo with case-insensitive contains completion, no insertion on typing and an optional selector_action. selector_activated(index) and selector_submit() are bound after construction; the controller owns choices, free typing and resulting URL. text_changed_callback receives both programmatic and user text changes after widgets exist.
 - FieldSpec.suffix supplies an integer unit label. ConfigurationSpec.destination_edit_key names an editable path control (the host never resets its text during reflow). clear_action may be empty; auxiliary_heading and export_menu/export_label provide a relevant sidebar export section. Existing destination_key and log behavior remain defaults.
 - WorkspaceSpec.review_heading_key/review_heading_text and review_search_key/review_search_placeholder/review_search_callback declare a common review header/search field above tabs. review_changed_callback receives tab changes; use review_pages[stable_key] rather than the raw table to identify the current page.
@@ -34,10 +42,9 @@ API 3 in 0.2.2 supports the original declarations without modification and adds 
 - ActionSpec.additional_shortcuts supplements the primary shortcut; all aliases are disabled/restored with workspace activation and shown in the common keyboard shortcut dialog. WorkspaceSpec.view_entries exposes declared actions in View; progress_text_visible is optional.
 - Syndina 0.0.6 requires these 0.2.4 capabilities. Other engine packages are unchanged, and no engine identity is hard-coded into these widgets.
 
-- API 2 legacy workspaces are retained pending acceptance of all four converged engines; removal is a separate release. The synthetic Qt fixture exercised through local Qt 5 compatibility probing, not actual PyQt6 qualification.
+- 0.2.5: the API 2 independent-widget factory, public mixin export and shortcut remapping bridge are retired. API 3 descriptors and all four accepted engine packages remain unchanged. The metadata schema is still 2; only api_version 3 is supported. Do not relabel API 2 metadata to bypass rejection.
 
-## Legacy API 2 (transitional)
-
+## Package contract
 
 An engine is a trusted Python package directory (not a separate Pythoine application). Distribute it as a ZIP with exactly one package directory. Store metadata in engine.json and a complete ENGINE_MANIFEST.sha256 (paths relative to the engine directory; exclude only the manifest itself). Each manifest line is 64 lowercase SHA-256 characters, two spaces, then a portable POSIX-relative file path. Include __init__.py, LICENSE, requirements.txt, artwork and documentation; no cached bytecode or symlinks. Keep engine source immutable during running sessions.
 
@@ -50,12 +57,12 @@ Examples of the schema:
   "version": "0.0.1",
   "foundation_version": "0.0.1",
   "package": "example",
-  "api_version": 2,
+  "api_version": 3,
   "publisher_id": "brunonlinespace",
-  "repository": "https://github.com/pythoine/example",
+  "repository": "https://github.com/brunonlinespace/example",
   "logo": "assets/logo.png",
   "documentation": "README.md",
-  "entry_point": "entry:create_workspace",
+  "entry_point": "entry:describe_workspace",
   "modules": ["workspace"],
   "dependencies": ["requests"],
   "optional_dependencies": [],
@@ -64,11 +71,13 @@ Examples of the schema:
 }
 ```
 
-IDs use lowercase letters/digits/hyphens, beginning with a letter. Package directory is ID with hyphens replaced by underscores; entry declarations are module:function within that package. API 2 is intentionally incompatible with old suffix-based discovery. No engine IDs are registered in the host. Discovery validates manifest and metadata without executing the package. Only when activated or an engine command is explicitly called does the host import the package and entry point, under felina_fetcher.engines.<package>. Engine module checks do not import code. Use package-local relative imports and assets resolved from __file__.
+IDs use lowercase letters/digits/hyphens, beginning with a letter. Package directory is ID with hyphens replaced by underscores; entry declarations are module:function within that package. API 3 requires explicit metadata; obsolete API 2 packages are rejected before any package import. No engine IDs are registered in the host. Discovery validates manifest and metadata without executing the package. Only when activated or an engine command is explicitly called does the host import the package and entry point, under felina_fetcher.engines.<package>. Engine module checks do not import code. Use package-local relative imports and assets resolved from __file__.
 
 ## Workspace
 
-create_workspace(host) must return a QWidget implementing the EngineWorkspaceMixin lifecycle contract (felina_fetcher.engine_api.EngineWorkspaceMixin). Prefer host.construct_engine_workspace(WorkspaceClass) to preserve failed-initialization cleanup. Implement engine_menu_actions(), set_engine_active(), apply_engine_geometry(), operation_active(), begin_shutdown(), shutdown_ready(), finalize_shutdown(), finish_after_event_loop(), discard_failed_initialization(); contribute File/View/operation/Help menus, status bar and shortcut actions with existing mixin helpers. Do not start operations during construction. Use host.engine_config_directory for engine-owned settings under distinctive ID paths. Do not modify the shared menu bar or another workspace. See existing engine implementations for concrete examples.
+The declared zero-argument callable (for example, describe_workspace()) must return a WorkspaceSpec whose engine_id matches engine.json. Its controller is a plain class, not a QWidget, and must not override framework presentation methods. The host alone constructs the main workspace, attaches menus/status and owns activation, geometry, review layout and shortcuts. Specialized dialogs and result data remain controller-owned. Controller lifecycle hooks must not start operations during construction. Use host.engine_config_directory for independent operational settings under distinctive ID paths. Do not modify the shared menu bar or another workspace.
+
+A complete unrelated descriptor fixture and transactional ZIP-install integration test are included in qa/test_engine_contract.py and qa/test-api3-closure-qt.py. They demonstrate that a new package using existing descriptor capabilities and available dependencies can be added without host code changes. New native/runtime dependencies or unsupported UI capabilities may still require a framework release. Native PyQt6 and frozen-runtime qualification are separate from the compatibility probes.
 
 ## Commands and workers
 
