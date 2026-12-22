@@ -1,6 +1,6 @@
 # Felina Fetcher
 
-**Current release: 0.2.7**
+**Current release: 0.2.8**
 
 Modular web harvesting workbench. One application, independently installed engines.
 
@@ -28,9 +28,9 @@ Download a compatible engine release ZIP and select **Engines → Install Engine
 
 The Engines menu opens both locations. User packages take precedence. A damaged preferred package is diagnosed rather than silently falling back. The installer never overwrites an existing engine: to replace it, close **all** instances, back up the existing package, and replace the directory manually. No online catalogue, automatic downloads or preference migration. Only install trusted code; an engine executes with the application's privileges.
 
-**API 3 is now the sole supported engine contract.** Qrawlina 0.4.1, Youlina 0.3.4, Sbooqydoo 0.2.0 and Syndina 0.0.6 remain unchanged and share the same framework-owned main GUI. Upgrade the host only; no engine reinstallation or preference migration is necessary for these versions. Earlier API 2 engines are rejected during discovery and installation, with an actionable diagnostic in Engine Manager. Close all instances and replace an obsolete engine directory with a compatible API 3 release; do not edit engine.json to bypass the check. A rejected user package still blocks fallback to a portable copy.
+**API 3 remains the sole supported engine contract. Schema 2 is unchanged.** The corresponding reissued packages are Qrawlina 0.4.2, Youlina 0.3.5, Sbooqydoo 0.2.1, Syndina 0.0.7 and Librina 0.0.6. Each includes its comprehensive public README as the package's documentation file, with previous documentation retained internally. The processing modules and dependencies were preserved. Sbooqydoo's Extract / Export Results shortcut is now Ctrl+Alt+E to reserve Ctrl+Shift+E for host Engine Manager. Ctrl+Shift+I installs an engine. No API 2 or preference migration work is included.
 
-**Librina 0.0.5** is the fifth independently installable engine. Search nine digital book repositories, select native formats or save metadata, inspect previews, download selected results, and maintain a local SQLite library. Optional Calibre export requires a local Calibre installation. No engine-specific packaging rebuild is needed to add Librina to this source host; the native build includes collection anchors for SQLite and XML.
+Librina searches nine digital book repositories and provides native file acquisition, metadata and local SQLite library management. Optional Calibre export requires a locally available Calibre installation. Existing provider behaviour and limitations are unchanged.
 
 The host now owns permanent File, View, operation and Help menu actions, including shared submenus. Switching engines rebinds callbacks and presentation state rather than moving private actions between native menus. This corrects the ownership defect behind duplicate AppMenu entries; desktop-specific global menu export still requires target-system verification.
 
@@ -44,9 +44,9 @@ Youlina also needs external native tools for reliable extraction and merging. It
 
 **View → Engine Selector** places the selector at the top, left or right. Show Labels and Show Logos are independent; at least one must remain visible. The selection presentation is shared across engines and saved in the host configuration. Ctrl+Left or Ctrl+Up selects the previous available engine; Ctrl+Right or Ctrl+Down selects the next one, wrapping around. These keys are reserved for navigation within the main window, including text fields. The configuration layout shortcuts remain Ctrl+1–4. The title bar shows the selected engine and version, followed by Felina Fetcher and its version.
 
-Help always contains Felina Fetcher documentation, GitHub repository, issues and About; the selected engine receives its own corresponding entries. F1 opens the active engine documentation (Felina when empty), Shift+F1 opens Felina documentation when an engine is active, and Ctrl+Shift+/ opens the shared filtered keyboard-shortcut dialog. Engine-specific Help operations are retained. The official Felina logo is displayed when no engine is active.
+Help begins with Keyboard Shortcuts, then the Felina Fetcher group (documentation, repository, issues, About), then the identical active engine group, then separated engine-specific commands. F1 opens the active engine documentation (Felina when empty), Shift+F1 opens Felina documentation when an engine is active, and Ctrl+Shift+/ opens the shared filtered keyboard-shortcut dialog. Engine-specific Help operations are retained. The official Felina logo, application name, version and tagline are displayed when no engine is active. The message distinguishes no installed engines from installed but unavailable engines.
 
-The public GitHub namespace is `brunonlinespace`; the host derives current engine links from the validated engine identity. Existing engine archives and their embedded documents are not rewritten. New engine repositories should declare the canonical new namespace in schema 2 metadata. The original technical README is retained as `README-0.2.6.md`.
+The public GitHub namespace is `brunonlinespace`; the host derives current engine links from the validated engine identity. The five new engine metadata files use the canonical namespace, and their public READMEs are physically integrated in the archives. Existing archive releases and original internal documents remain unchanged. The original technical README is retained as `README-0.2.6.md`.
 
 ## Build and extend
 

@@ -1,23 +1,19 @@
-# Felina Fetcher 0.2.7 — host navigation, Help and public identity
+# Felina Fetcher 0.2.8 — Help grouping, empty workspace identity and engine public documentation
 
-## Scope and parent
+## Exact release scope
 
-Predecessor: Felina Fetcher 0.2.6 source SHA-256 9209d91acc4c22c8172f9e071477d5072e182d44284790ca8b91676e1a3eea39.
+Parent Felina Fetcher 0.2.7 source SHA-256 6b34850498f49e5bce9b5d4abd340d6c611d4aa831f30f1049cf6dbd09836743. The host-only source remains host-only. Engine releases: Qrawlina 0.4.2, Youlina 0.3.5, Sbooqydoo 0.2.1, Syndina 0.0.7, Librina 0.0.6. Engine API 3 and schema 2 remain unchanged. Source packaging is independent, no standalone engine launcher, no catalogue or preference migration.
 
-Host-only release. API 3, schema 2, engine descriptor constructors and worker dispatch unchanged. All five engine archives remain identical: Librina 0.0.5, Qrawlina 0.4.1, Sbooqydoo 0.2.0, Syndina 0.0.6 and Youlina 0.3.4. No standalone engine generation, engine catalogue or engine migration. Network and processing untouched. Dependencies unchanged.
+## Presentation
 
-## Navigation
+The native menu roots and MenuProjection machinery are unchanged. The host constructs permanent Help source actions in order: Keyboard Shortcuts; separator; four Felina actions; separator; four selected engine actions; separator and engine-specific contributions when present. Empty groups are excluded, not left visible as redundant separators. View leads with Engine Selector followed by a separator and the existing engine View contribution. The engine-free screen displays original artwork, name, version, tagline and state: No engines installed or No engine active (discovered/rejected packages exist).
 
-The existing selector buttons are re-laid out by the host's QBoxLayout without reconstructing any workspace. Top/right/left placement, label and logo visibility are saved under selector/position, selector/labels and selector/logos. The last visible representation cannot be hidden. Engine order is the discovery order (alphabetical); previous/next wraps and skips unavailable engines. Ctrl+Left/Up and Ctrl+Right/Down are reserved in the host window, including text fields; modal and modeless dialogs retain their own keyboard interactions. Existing Ctrl+1–4 configuration layout commands are unchanged. Sidebar width is included in the adaptive host minimum width, rather than counted as top selector height. Title bar always projects the actual active identity and host version; empty state shows host only and the original logo.
+Management shortcuts Ctrl+Shift+E and Ctrl+Shift+I are assigned to permanent host Engine Manager and Install Engine actions. Sbooqydoo changes only its Extract / Export Results ActionSpec shortcut to Ctrl+Alt+E; original callback remains unchanged. Ctrl+E exports logs where declared and Ctrl+I imports saved Sbooqydoo reports. Existing navigation, configuration and operation shortcuts are unchanged.
 
-## Help and native menus
+## Documentation and source layout
 
-The stable native roots and projection machinery introduced by 0.2.6 remain intact. View and Help use reusable host-owned common source actions; only engine-specific declarative help items are contributed by workspaces. Every target is explicit, using current validated metadata. Engine documentation resolves the package-local file. Host and engine GitHub/Issues target the new namespace, without rewriting existing manifests. Shared modeless About and keyboard shortcut dialogs follow Nuxpad 2.4.0 sizing, label order, palette and table/search conventions. About derives identity, actual version, logo, repository and QSettings file from the host or engine; no new required metadata or hardcoded engine registry. The shortcut catalogue reflects the active native menu tree, including aliases and source-field Enter/Return where declared. A switch closes the old shortcut dialog so it cannot display stale active commands.
+Each public README is physically integrated as the engine package's root README.md. Qrawlina, Youlina and Sbooqydoo use the full user-supplied standalone READMEs as source, adapting only obsolete standalone context and adding current host commands. Syndina and Librina retain operational guidance and use the same structure. Prior root README bytes are stored under docs/README-version-internal.md. Existing archived documents and original assets are untouched. Repo identity metadata is now github.com/brunonlinespace/<engine-id>. Historical links and request headers in unmodified files are deliberately preserved; no network identity is rewritten. Each engine ZIP retains a single package directory and a complete SHA-256 integrity manifest.
 
-## Suite Pythoine
+## Suite Pythoine and limits
 
-The host is the single managed Extension component, with exact ID felina-fetcher, canonical repository github.com/brunonlinespace/felina-fetcher, root main.py, root public README.md, LICENSE and one package directory. No file routing, open or create capabilities. Engines remain independent payloads with no Suite registration. Suite's own catalogue must recognize the current repository and ID; changing that separate project is outside this release. Public engine READMEs are delivered separately, without rewriting any sealed engine archives or runtime code.
-
-## Qualification
-
-See the release validation. Real native Qt6, KDE/global AppMenu, Windows frozen executable and actual Suite Dashboard install remain target-system qualification items. No live repository or download operations are needed for this host-only change.
+Felina Fetcher is the sole managed Extension (portable main.py, no routing/open/create role). The Suite catalogue must recognize the exact host metadata; no change to Suite itself is included. The API declarations, shared workspace renderer, network code, operational controllers, runtime dependencies and artwork remain unchanged apart from the one explicit presentation shortcut and release metadata. Native PyQt6, desktop global menu export, Windows frozen builds, live provider behaviour and actual Suite Dashboard installation are separate qualification items.

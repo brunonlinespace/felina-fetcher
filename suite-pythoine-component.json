@@ -1,7 +1,7 @@
 {
   "id": "felina-fetcher",
   "name": "Felina Fetcher",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "component_kind": "extension",
   "publisher": "brunonlinespace",
   "publisher_id": "brunonlinespace",

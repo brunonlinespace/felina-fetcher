@@ -40,7 +40,7 @@ class CoreTests(unittest.TestCase):
     def test_identity(self):
         spec=next(s for s in discover_specs() if s.id=="syndina")
         self.assertEqual(spec.id,'syndina')
-        self.assertEqual(spec.version,'0.0.6')
+        self.assertEqual(spec.version,'0.0.7')
         self.assertTrue(spec.logo.is_file())
 
     def test_catalogue(self):

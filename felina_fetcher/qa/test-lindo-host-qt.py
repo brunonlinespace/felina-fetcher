@@ -46,7 +46,7 @@ class HostTests(unittest.TestCase):
         self.assertNotIsInstance(self.w,QMainWindow)
         self.assertFalse(self.w.isWindow())
         self.assertEqual(self.host.engine_stack.count(),1)
-        self.assertEqual(self.host.windowTitle(),'Qrawlina 0.4.1 — Felina Fetcher 0.2.7')
+        self.assertEqual(self.host.windowTitle(),'Qrawlina 0.4.2 — Felina Fetcher 0.2.8')
         self.assertIs(self.host.registry.workspace('qrawlina',self.host),self.w)
         self.assertEqual([a.text() for a in self.host.menuBar().actions()],['&File','&View','&Crawl','&Engines','&Help'])
 

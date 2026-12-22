@@ -91,7 +91,8 @@ class LindoMainWindow(QMainWindow):
         self.setCentralWidget(central)
         self.statusBar()
         self._engine_menu = QMenu('&Engines', self)
-        self._engine_menu.addAction('Engine Manager…', self.show_engine_manager)
+        self._engine_manager_action = self._engine_menu.addAction('Engine Manager…', self.show_engine_manager)
+        self._engine_manager_action.setShortcut('Ctrl+Shift+E')
         self._engine_menu.addAction('Refresh Availability', self.refresh_engines)
         self._engine_menu.addSeparator()
         self._previous_action = self._engine_menu.addAction('Previous Engine', lambda: self.cycle_engine(-1))
@@ -99,7 +100,8 @@ class LindoMainWindow(QMainWindow):
         self._next_action = self._engine_menu.addAction('Next Engine', lambda: self.cycle_engine(1))
         self._next_action.setShortcuts([QKeySequence('Ctrl+Right'), QKeySequence('Ctrl+Down')])
         self._engine_menu.addSeparator()
-        self._engine_menu.addAction('Install Engine…', self.install_engine_dialog)
+        self._install_engine_action = self._engine_menu.addAction('Install Engine…', self.install_engine_dialog)
+        self._install_engine_action.setShortcut('Ctrl+Shift+I')
         self._engine_menu.addAction('Open User Engines Folder', lambda: self.open_engine_folder(user_engine_root()))
         self._engine_menu.addAction('Open Application Engines Folder', lambda: self.open_engine_folder(application_engine_root()))
         self._empty_file_menu = QMenu('&File', self)
@@ -252,37 +254,41 @@ class LindoMainWindow(QMainWindow):
 
     def _build_help_source(self):
         source = self._help_source = QMenu('&Help', self)
-        self._felina_doc = source.addAction('Felina Fetcher Documentation', lambda: self.show_documentation())
-        self._engine_doc = source.addAction('Engine Documentation', lambda: self.show_documentation(self._active_spec()))
-        source.addSeparator()
         self._shortcut_help = source.addAction('Keyboard Shortcuts', self.show_keyboard_shortcuts)
         self._shortcut_help.setShortcut('Ctrl+Shift+/')
         source.addSeparator()
+        self._felina_doc = source.addAction('Felina Fetcher Documentation', lambda: self.show_documentation())
         source.addAction('Felina Fetcher GitHub Repository', lambda: self.open_github_repository())
-        self._engine_repo = source.addAction('Engine GitHub Repository', lambda: self.open_github_repository(self._active_spec()))
-        source.addAction('Felina Fetcher Report an Issue', lambda: self.report_an_issue())
-        self._engine_issue = source.addAction('Engine Report an Issue', lambda: self.report_an_issue(self._active_spec()))
-        self._about_separator = source.addSeparator()
+        source.addAction('Felina Fetcher — Report an Issue', lambda: self.report_an_issue())
         source.addAction('About Felina Fetcher', lambda: self.show_about())
+        self._engine_separator = source.addSeparator()
+        self._engine_doc = source.addAction('Engine Documentation', lambda: self.show_documentation(self._active_spec()))
+        self._engine_repo = source.addAction('Engine GitHub Repository', lambda: self.open_github_repository(self._active_spec()))
+        self._engine_issue = source.addAction('Engine — Report an Issue', lambda: self.report_an_issue(self._active_spec()))
         self._engine_about = source.addAction('About Engine', lambda: self.show_about(self._active_spec()))
+        self._special_help_separator = source.addSeparator()
 
     def _help_actions(self, source):
         spec = self._active_spec()
         name = spec.name if spec else 'Engine'
         for action, label in ((self._engine_doc, f'{name} Documentation'),
                               (self._engine_repo, f'{name} GitHub Repository'),
-                              (self._engine_issue, f'{name} Report an Issue'),
+                              (self._engine_issue, f'{name} — Report an Issue'),
                               (self._engine_about, f'About {name}')):
             action.setText(label)
             action.setVisible(spec is not None)
             action.setEnabled(spec is not None)
         self._felina_doc.setShortcut('Shift+F1' if spec else 'F1')
         self._engine_doc.setShortcut('F1' if spec else '')
-        actions = self._help_source.actions()
-        if source is not None and source.actions():
-            index = actions.index(self._about_separator)
-            actions[index:index] = [self._about_separator, *source.actions()]
-            # Separate the supplemental engine commands from the paired Abouts.
+        special = list(source.actions()) if spec is not None and source is not None else []
+        # Omit the complete empty groups, not merely their actions. Keep
+        # source/proxy objects alive and reuse them when switching engines.
+        actions = [action for action in self._help_source.actions()
+                   if action is not self._special_help_separator]
+        if spec is None:
+            actions = actions[:actions.index(self._engine_separator)]
+        if special:
+            actions += [self._special_help_separator, *special]
         return actions
 
     def construct_engine_workspace(self, workspace_type):
@@ -318,9 +324,24 @@ class LindoMainWindow(QMainWindow):
             logo.setPixmap(QPixmap(str(APP_ICON)).scaled(160, 160, Qt.AspectRatioMode.KeepAspectRatio,
                                                         Qt.TransformationMode.SmoothTransformation))
             layout.addWidget(logo)
-            heading = QLabel('No engine active', page)
-            heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            layout.addWidget(heading)
+            name = QLabel(APP_NAME, page)
+            name.setObjectName('emptyApplicationName')
+            name.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            font = name.font()
+            font.setBold(True)
+            font.setPointSizeF(max(18.0, font.pointSizeF() * 1.5))
+            name.setFont(font)
+            layout.addWidget(name)
+            version = QLabel(f'Version {APP_VERSION}', page)
+            version.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            layout.addWidget(version)
+            tagline = QLabel(TAGLINE, page)
+            tagline.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            layout.addWidget(tagline)
+            layout.addSpacing(12)
+            self._empty_heading = QLabel(page)
+            self._empty_heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            layout.addWidget(self._empty_heading)
             message = QLabel('Install an engine or open Engine Manager to inspect availability. Restart after adding or removing engines.', page)
             message.setWordWrap(True)
             message.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -335,10 +356,17 @@ class LindoMainWindow(QMainWindow):
             layout.addStretch(1)
             self._empty_workspace = page
             self.engine_stack.addWidget(page)
+        has_engines = bool(self.registry.specs() or self.discovery_issues)
+        empty_status = 'No engine active' if has_engines else 'No engines installed'
+        self._empty_heading.setText(empty_status)
+        self._empty_detail.setText(
+            'Open Engine Manager to inspect engine availability or install another engine. Restart after adding or removing engines.'
+            if has_engines else
+            'Install an engine or open Engine Manager to inspect availability. Restart after adding or removing engines.')
         self.engine_stack.setCurrentWidget(self._empty_workspace)
         self._replace_menus([self._empty_file_menu.menuAction()])
         self.statusBar().show()
-        self.statusBar().showMessage('No engine active')
+        self.statusBar().showMessage(empty_status)
         self._sync_selection()
 
     def _replace_menus(self, actions):
@@ -357,8 +385,8 @@ class LindoMainWindow(QMainWindow):
             if target.isVisible():
                 target.hide()
             if target is self._host_view_menu:
-                entries = ([] if source is None else [*source.actions(), self._view_separator])
-                self._menu_projections[target].project(self._view_source, entries=[*entries, self._selector_source.menuAction()])
+                entries = ([] if source is None else [self._view_separator, *source.actions()])
+                self._menu_projections[target].project(self._view_source, entries=[self._selector_source.menuAction(), *entries])
                 present = True
             elif target is self._host_help_menu:
                 self._menu_projections[target].project(self._help_source, entries=self._help_actions(source))

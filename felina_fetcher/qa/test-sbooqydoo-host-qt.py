@@ -83,7 +83,7 @@ class SbooqydooHostTests(unittest.TestCase):
         engine_about = self.host.show_about(self.host._active_spec())
         self.assertEqual(engine_about.windowTitle(), 'About — Sbooqydoo')
         captured = [label.text() for label in engine_about.findChildren(QLabel)]
-        self.assertIn('Version 0.2.0', captured)
+        self.assertIn('Version 0.2.1', captured)
         engine_about.close(); host_about.close()
 
     def test_offline_restore_duplicates_and_extraction_data(self):

@@ -1,4 +1,8 @@
-# Lindo Engine API 3 — Felina Fetcher 0.2.7
+# Lindo Engine API 3 — Felina Fetcher 0.2.8
+
+## 0.2.8 host presentation and documentation
+
+API 3 public descriptors, schema 2 fields, payload verification, engine dependency sets and workers are unchanged. Help contributes host/common actions first, then grouped host identity commands, active engine identity commands and engine-specific Help. View leads with the selector. Reserve Ctrl+Shift+E for Engine Manager and Ctrl+Shift+I for Install Engine; engine descriptors should not use them. Sbooqydoo 0.2.1 declares Ctrl+Alt+E for Extract / Export Results. No other engine shortcuts were reassigned. The active engine README is the package-local public README, and the corresponding 0.2.8 engine releases declare the canonical brunonlinespace repository path.
 
 ## 0.2.7 host presentation
 
