@@ -26,7 +26,7 @@ The host can run with no engines, one engine or several. Download and install on
 
 ## Engines — definitive index
 
-- **[Libralina](https://github.com/brunonlinespace/librina)** — Digital-book repository search, public file acquisition, metadata and local library management.
+- **[Libralina](https://github.com/brunonlinespace/libralina)** — Digital-book repository search, public file acquisition, metadata and local library management.
 - **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** — Same-site website crawling and selective retrieval of linked files.
 - **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** — Bookmark inspection, link checking, duplicate detection and offline report review.
 - **[Syndina](https://github.com/brunonlinespace/syndina)** — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
