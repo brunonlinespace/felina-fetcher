@@ -86,7 +86,7 @@ Help contains the shared searchable keyboard shortcuts dialog first, then a sepa
 
 ### Drag and drop
 
-Qrawlina and Youlina accept supported website/video URLs dropped onto SOURCE or their active workspaces. Sbooqydoo accepts HTML/HTM/CSV bookmark exports and saved reports in its active workspace; reports import offline. Syndina uses feed URL/provider selection and Librina uses search terms; neither declares dedicated validated URL/file-drop handling. See the individual engine READMEs for exact semantics.
+Qrawlina and Youlina accept supported website/video URLs dropped onto SOURCE or their active workspaces. Sbooqydoo accepts HTML/HTM/CSV bookmark exports and saved reports in its active workspace; reports import offline. Syndina uses feed URL/provider selection and Libralina uses search terms; neither declares dedicated validated URL/file-drop handling. See the individual engine READMEs for exact semantics.
 
 Drag-and-drop engine installation is not a Felina workspace feature. Use **Install Engine…** or manually extract an engine into its directory. Dragging a **host source ZIP** onto the Suite Pythoine Dashboard is a separate Suite feature.
 
