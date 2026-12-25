@@ -26,11 +26,11 @@ The host can run with no engines, one engine or several. Download and install on
 
 ## Engines — definitive index
 
-- **[Librina](https://github.com/brunonlinespace/librina)** (0.0.6) — Digital-book repository search, public file acquisition, metadata and local library management.
-- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** (0.4.2) — Same-site website crawling and selective retrieval of linked files.
-- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** (0.2.1) — Bookmark inspection, link checking, duplicate detection and offline report review.
-- **[Syndina](https://github.com/brunonlinespace/syndina)** (0.0.7) — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
-- **[Youlina](https://github.com/brunonlinespace/youlina)** (0.3.5) — Focused direct single-video YouTube video/audio downloads.
+- **[Libralina](https://github.com/brunonlinespace/librina)** — Digital-book repository search, public file acquisition, metadata and local library management.
+- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** — Same-site website crawling and selective retrieval of linked files.
+- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** — Bookmark inspection, link checking, duplicate detection and offline report review.
+- **[Syndina](https://github.com/brunonlinespace/syndina)** — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
+- **[Youlina](https://github.com/brunonlinespace/youlina)** — Focused direct single-video YouTube video/audio downloads.
 
 Each repository releases its own engine ZIP. Engines are not separate standalone applications and are not individually registered with Suite Pythoine.
 
