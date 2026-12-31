@@ -1,6 +1,6 @@
 # Felina Fetcher
 
-**Current release: 0.2.9**
+**Current release: 0.3.0**
 
 Modular web harvesting workbench. One application, independently installed engines.
 
@@ -17,7 +17,7 @@ python main.py
 
 ## Engines
 
-Download an API 3 engine directly from its GitHub repository using **Code → Download ZIP** (a separately published engine ZIP is optional) and select **Engines → Install Engine…**. Restart Felina Fetcher. Alternatively close every instance and manually extract the engine package directory into either of the engine locations:
+Download an API 3 engine directly from its GitHub repository using **Code → Download ZIP** (a separately published engine ZIP is optional) and select **Engines → Engine Manager… → Install…**. Restart Felina Fetcher. Alternatively close every instance and manually extract the engine package directory into either of the engine locations:
 
 | Environment | Folder |
 |---|---|
@@ -28,7 +28,7 @@ Download an API 3 engine directly from its GitHub repository using **Code → Do
 
 The Engines menu opens both locations. User packages take precedence. A damaged preferred package is diagnosed rather than silently falling back. The installer never overwrites an existing engine: to replace it, close **all** instances, back up the existing package, and replace the directory manually. No online catalogue, automatic downloads or preference migration. Only install trusted code; an engine executes with the application's privileges.
 
-**API 3 remains the sole supported engine contract. Schema 2 is unchanged.** At this release the existing engine versions are Qrawlina 0.4.2, Youlina 0.3.5, Sbooqydoo 0.2.1, Syndina 0.0.7 and Libralina 0.0.7; this list is documentation only, not a host registry. Each includes its comprehensive public README as the package's documentation file, with previous documentation retained internally. The processing modules and dependencies were preserved. Sbooqydoo's Extract / Export Results shortcut is now Ctrl+Alt+E to reserve Ctrl+Shift+E for host Engine Manager. Ctrl+Shift+I installs an engine. No API 2 or preference migration work is included.
+**API 3 remains the sole supported engine contract. Schema 2 is unchanged.** At this release the existing engine versions are Qrawlina 0.4.3, Youlina 0.3.6, Sbooqydoo 0.2.2, Syndina 0.0.8 and Libralina 0.0.8; this list is documentation only, not a host registry. Each includes its comprehensive public README as the package's documentation file, with previous documentation retained internally. The processing modules and dependencies were preserved. Sbooqydoo's Extract / Export Results shortcut is now Ctrl+Alt+E to reserve Ctrl+Shift+E for host Engine Manager. Installation and removal are in Engine Manager (Ctrl+Shift+E); Ctrl+Shift+I is no longer assigned to installation. No API 2 or preference migration work is included.
 
 Libralina searches nine digital book repositories and provides native file acquisition, metadata and local SQLite library management. Optional Calibre export requires a locally available Calibre installation. Existing provider behaviour and limitations are unchanged.
 
@@ -62,3 +62,7 @@ Felina Fetcher is compatible with [Suite Pythoine](https://github.com/pythoine/s
 - [Publisher](https://github.com/brunonlinespace)
 
 GNU General Public License v3 or later. See LICENSE.
+
+## Engine Repository Standardisation (0.3.0)
+
+The root contains entry.py, engine.json, README.md, LICENSE and engine/. The manifest is engine/ENGINE_MANIFEST.sha256 and uses paths relative to the repository root. Older flat API 3 packages remain supported. Engine Manager scans both stores, supports installation to either, and schedules removal of startup-discovered packages on exit. Close other running instances before removal. Only validated package directories are removed; preferences and harvested content outside them are untouched.

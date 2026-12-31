@@ -19,6 +19,31 @@ API_VERSION = 3
 SUPPORTED_API_VERSIONS = (API_VERSION,)
 META = 'engine.json'
 MANIFEST = 'ENGINE_MANIFEST.sha256'
+INTERNAL = 'engine'
+PUBLIC_FILES = frozenset({'entry.py', META, 'README.md', 'LICENSE', INTERNAL})
+
+
+def code_directory(root):
+    # The two physical layouts use the same logical API 3 package namespace.
+    root = Path(root)
+    nested = root/INTERNAL
+    if (nested/MANIFEST).is_file() or (not (root/'__init__.py').is_file() and nested.is_dir()):
+        return nested
+    return root
+
+
+def manifest_path(root):
+    return code_directory(root)/MANIFEST
+
+
+def package_root(code_root):
+    # Identity helper accepts the implementation directory as well as the
+    # package root; this preserves existing engine-local __file__ callers.
+    root = Path(code_root)
+    if root.name == INTERNAL and (root.parent/META).is_file():
+        return root.parent
+    return root
+
 ID = re.compile(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z')
 VERSION = re.compile(r'[0-9]+(?:\.[0-9]+){2}\Z')
 MODULE = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
@@ -169,12 +194,34 @@ def _metadata(root, *, require_directory_name):
         raise ValueError('Invalid or reserved engine command')
     if not TARGET.fullmatch(m['entry_point']):
         raise ValueError('Invalid workspace entry point')
+    code = code_directory(root)
+    split = code != root
+    if split:
+        if code.is_symlink():
+            raise ValueError('Linked engine implementation directory')
+        # The split repository exposes just four public files and engine/.
+        # Ignore interpreter-generated cache directories, not ordinary files.
+        extras = {p.name for p in root.iterdir()} - PUBLIC_FILES - {'__pycache__'}
+        if extras:
+            raise ValueError('Unexpected split engine root entry: ' + ', '.join(sorted(extras)))
+        for rel in ('entry.py', 'README.md', 'LICENSE'):
+            _regular(root, rel)
+        if (code/'entry.py').exists() or (code/'entry').exists():
+            raise ValueError('Ambiguous split engine entry module')
+    prefix = INTERNAL+'/' if split else ''
     for target in [m['entry_point'], *names.values()]:
-        _regular(root, target.split(':')[0] + '.py')
+        module = target.split(':')[0]
+        _regular(root, ('' if module == 'entry' else prefix) + module + '.py')
     for module in m['modules']:
-        if not (root/(module+'.py')).is_file() and not (root/module/'__init__.py').is_file():
+        if module == 'entry' and split:
+            _regular(root, 'entry.py')
+        elif (code/(module+'.py')).is_file():
+            _regular(root, prefix+module+'.py')
+        elif (code/module/'__init__.py').is_file():
+            _regular(root, prefix+module+'/__init__.py')
+        else:
             raise ValueError('Declared engine module missing: '+module)
-    for rel in ('__init__.py',m['logo'],m['documentation'],'LICENSE','requirements.txt'):
+    for rel in (prefix+'__init__.py',m['logo'],m['documentation'],'LICENSE',prefix+'requirements.txt'):
         _regular(root,rel)
     if not m['logo'].lower().endswith('.png'):
         raise ValueError('Engine logo must be PNG')
@@ -190,14 +237,15 @@ def metadata(root):
 def validate(root):
     root = Path(root)
     m = metadata(root)
-    manifest = _regular(root, MANIFEST)
+    manifest_rel = manifest_path(root).relative_to(root).as_posix()
+    manifest = _regular(root, manifest_rel)
     if manifest.stat().st_size > MAX_MANIFEST:
         raise ValueError('Engine manifest too large')
     expected = {}
     for line in manifest.read_text(encoding='utf-8').splitlines():
         digest, sep, name = line.partition('  ')
         safe_relative(name)
-        if not sep or not re.fullmatch(r'[a-f0-9]{64}',digest) or name in expected or name == MANIFEST:
+        if not sep or not re.fullmatch(r'[a-f0-9]{64}',digest) or name in expected or name == manifest_rel:
             raise ValueError('Invalid or duplicate engine manifest entry')
         expected[name] = digest
     actual = {}
@@ -213,7 +261,7 @@ def validate(root):
         if rel.casefold() in folded:
             raise ValueError('Case-colliding engine path: '+rel)
         folded.add(rel.casefold())
-        if path.is_file() and rel != MANIFEST:
+        if path.is_file() and rel != manifest_rel:
             if '__pycache__' in path.relative_to(root).parts and path.suffix == '.pyc':
                 continue
             if path.suffix in ('.pyc','.pyo'):
@@ -332,8 +380,46 @@ def install_engine(archive, destination, *, other_stores=()):
             for store in (destination,*other_stores):
                 candidate=Path(store)/m['package']
                 if candidate.exists() or candidate.is_symlink():
-                    raise ValueError('Engine already installed; close all instances before manual replacement')
+                    raise ValueError('Engine already installed; uninstall it first in Engine Manager (restart if required)')
             package.rename(final)
             return final
+    finally:
+        lock.rmdir()
+
+
+def uninstall_engine(package, *, stores, fingerprint):
+    """Remove one unchanged validated package, never settings or download folders.
+
+    Call only after all users of the package have stopped. A sibling staging
+    rename makes it undiscoverable before deletion; a partial cleanup failure
+    is reported with the retained path, not silently swallowed.
+    """
+    package = Path(package)
+    store = package.parent
+    if (not package.is_absolute() or package.is_symlink() or store.is_symlink()
+            or store.resolve() not in {Path(p).resolve() for p in stores}
+            or package.resolve().parent != store.resolve()):
+        raise ValueError('Not a regular package directly inside an engine store')
+    lock = store/'.install-lock'
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise ValueError('Engine store is busy (or interrupted); inspect the store') from exc
+    stage = None
+    try:
+        _, current = validate(package)
+        if current != fingerprint:
+            raise ValueError('Engine changed since selection; refresh and try again')
+        stage = Path(tempfile.mkdtemp(prefix='.uninstall-', dir=store))
+        moved = stage/package.name
+        try:
+            package.rename(moved)
+        except BaseException:
+            stage.rmdir()
+            raise
+        try:
+            shutil.rmtree(stage)
+        except OSError as exc:
+            raise OSError(f'Engine removed from discovery, but cleanup is incomplete. Inspect {stage}: {exc}') from exc
     finally:
         lock.rmdir()

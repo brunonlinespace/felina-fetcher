@@ -7,6 +7,8 @@ from time import monotonic, sleep
 import os, platform, sys, tempfile, unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine_test_support import load_engine
+load_engine('qrawlina')
 from felina_fetcher.engines.qrawlina import filesystem_discovery as fs
 
 

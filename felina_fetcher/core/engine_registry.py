@@ -5,7 +5,7 @@ from importlib.metadata import version, PackageNotFoundError
 import re
 from pathlib import Path
 from typing import Callable
-from .payload import API_VERSION, require_engine_api
+from .payload import API_VERSION, require_engine_api, code_directory
 
 @dataclass(frozen=True)
 class EngineSpec:
@@ -100,8 +100,10 @@ class EngineRegistry:
             for name in spec.modules:
                 if spec.source_directory is not None:
                     leaf = name.rsplit('.',1)[-1]
-                    found = ((spec.source_directory/(leaf+'.py')).is_file()
-                             or (spec.source_directory/leaf/'__init__.py').is_file())
+                    directory = code_directory(spec.source_directory)
+                    found = ((directory/(leaf+'.py')).is_file()
+                             or (directory/leaf/'__init__.py').is_file()
+                             or (leaf == 'entry' and (spec.source_directory/'entry.py').is_file()))
                 else:
                     found = find_spec(name)
                 if not found:

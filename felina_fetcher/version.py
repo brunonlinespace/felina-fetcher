@@ -1,5 +1,5 @@
 APP_NAME = "Felina Fetcher"
-APP_VERSION = "0.2.9"
+APP_VERSION = "0.3.0"
 APP_ID = "felina-fetcher"
 DESKTOP_ID = "felina-fetcher"
 ORGANISATION = "brunonlinespace"

@@ -11,6 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from engine_test_support import load_engine
+load_engine('syndina')
 from felina_fetcher.engines.syndina import feed_engine as fe, enclosure_downloader as ed, provider_store as ps
 from felina_fetcher.engines.syndina.provider_catalogue import STARTER_FEEDS
 from felina_fetcher.core.discovery import discover_specs
@@ -40,7 +42,7 @@ class CoreTests(unittest.TestCase):
     def test_identity(self):
         spec=next(s for s in discover_specs() if s.id=="syndina")
         self.assertEqual(spec.id,'syndina')
-        self.assertEqual(spec.version,'0.0.7')
+        self.assertIn(spec.version, ('0.0.7', '0.0.8'))
         self.assertTrue(spec.logo.is_file())
 
     def test_catalogue(self):

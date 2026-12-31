@@ -17,7 +17,9 @@ class LibrinaQt(unittest.TestCase):
     def test_search_download_preview_library_and_shortcuts(self):
         from felina_fetcher.core.discovery import discover_specs
         from felina_fetcher.gui.main_window import LindoMainWindow
-        from felina_fetcher.engines.librina import core,workspace
+        from engine_test_support import load_engine
+        load_engine("libralina")
+        from felina_fetcher.engines.libralina import core,workspace
         from felina_fetcher.gui.universal_workspace import UniversalWorkspace
         app=QApplication.instance() or QApplication([])
         with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,HOME=tmp,USERPROFILE=tmp):
@@ -26,7 +28,7 @@ class LibrinaQt(unittest.TestCase):
                 host=LindoMainWindow(Path(tmp)/"config")
             try:
                 host.show();app.processEvents()
-                self.assertTrue(host.activate_engine("librina"))
+                self.assertTrue(host.activate_engine("libralina"))
                 w=host.active_workspace
                 self.assertIsInstance(w,UniversalWorkspace)
                 w.folder.setText(str(Path(tmp)/"library"));w.sources=["gutenberg"]

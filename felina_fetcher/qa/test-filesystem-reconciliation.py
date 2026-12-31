@@ -7,6 +7,8 @@ from threading import Event
 from time import monotonic
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from engine_test_support import load_engine
+load_engine('qrawlina')
 from felina_fetcher.engines.qrawlina import filesystem_discovery as fs
 
 class ReconciliationTests(unittest.TestCase):
@@ -62,7 +64,7 @@ class ReconciliationTests(unittest.TestCase):
         self.assertFalse(f.allows(('job','deleted'),old)); self.assertTrue(f.allows(('other','a'),old))
         f.complete((),f.next()); self.assertFalse(f.allows(('other','a'),new)); f.reset_history(); self.assertTrue(f.allows(key,f.next()))
     def test_lifecycle_wiring(self):
-        tree=ast.parse((Path(__file__).resolve().parents[1]/'engines/qrawlina/workspace.py').read_text()); classes={n.name:n for n in tree.body if isinstance(n,ast.ClassDef)}
+        tree=ast.parse((load_engine('qrawlina')/'workspace.py').read_text()); classes={n.name:n for n in tree.body if isinstance(n,ast.ClassDef)}
         for name in ('QrawlinaOperations','QrawlinaController'):
             methods={n.name:n for n in classes[name].body if isinstance(n,ast.FunctionDef)}
             for method in ('start_crawl','_crawl_completed','_worker_finished'):

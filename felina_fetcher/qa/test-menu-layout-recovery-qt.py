@@ -40,7 +40,7 @@ class MenuLayoutRecovery(unittest.TestCase):
         native = bar.isNativeMenuBar()
         self.assertEqual(len(roots), 5)
         common = None
-        for key, title in [('qrawlina','&Crawl'),('youlina','&Download'),('sbooqydoo','&Analyse'),('syndina','&Fetch'),('librina','&Search')]*4:
+        for key, title in [('qrawlina','&Crawl'),('youlina','&Download'),('sbooqydoo','&Analyse'),('syndina','&Fetch'),('libralina','&Search')]*4:
             if key not in {s.id for s in self.host.registry.specs()}:
                 continue
             self.assertTrue(self.host.activate_engine(key)); self.app.processEvents()

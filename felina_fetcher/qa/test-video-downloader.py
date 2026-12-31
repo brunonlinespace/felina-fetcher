@@ -9,7 +9,9 @@ import tempfile
 import time
 import unittest
 
-PROGRAM_DIR = Path(__file__).resolve().parents[1] / "engines" / "youlina"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine_test_support import load_engine
+PROGRAM_DIR = load_engine("youlina")
 sys.path.insert(0, str(PROGRAM_DIR))
 
 from video_downloader import (  # noqa: E402

@@ -11,6 +11,8 @@ import sys
 sys.dont_write_bytecode = True
 SOURCE_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE_ROOT))
+from engine_test_support import load_engine
+load_engine('sbooqydoo')
 from felina_fetcher.engines.sbooqydoo.bookmark_engine import (  # noqa: E402
     ALIVE_REPORT_NAME,
     COMBINED_REPORT_NAME,

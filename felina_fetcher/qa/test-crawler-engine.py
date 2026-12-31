@@ -13,6 +13,8 @@ sys.dont_write_bytecode = True
 
 PROGRAM_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROGRAM_DIR.parent))
+from engine_test_support import load_engine
+load_engine('qrawlina')
 from felina_fetcher.engines.qrawlina.crawler_engine import (  # noqa: E402
     MAX_HTML_BYTES,
     SiteCrawler,

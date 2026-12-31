@@ -14,6 +14,8 @@ class RuntimeQtTests(unittest.TestCase):
     def test_missing_runtime_never_creates_job(self):
         from felina_fetcher.core.discovery import discover_specs
         from felina_fetcher.gui.main_window import LindoMainWindow
+        from engine_test_support import load_engine
+        load_engine("youlina")
         from felina_fetcher.engines.youlina.runtime_support import RuntimeReport, VideoCapabilities
         from felina_fetcher.engines.youlina import workspace
         app = QApplication.instance() or QApplication([])

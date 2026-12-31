@@ -79,9 +79,9 @@ class ClosureTests(unittest.TestCase):
             self.assertEqual(tree.topLevelItemCount(), 1)
             row = tree.topLevelItem(0)
             self.assertEqual(row.text(2), "Discovery rejected")
-            self.assertIn("independent GUI is retired", row.text(3))
-            self.assertIn("API 3 release", row.text(3))
-            self.assertIn("restart", row.text(3))
+            self.assertIn("independent GUI is retired", row.text(4))
+            self.assertIn("API 3 release", row.text(4))
+            self.assertIn("restart", row.text(4))
             self.assertTrue(package.is_dir())  # No destructive migration.
 
     def test_real_fifth_engine_archive_installed_without_host_change(self):
@@ -161,7 +161,7 @@ class ClosureTests(unittest.TestCase):
             self.assertEqual(spec.id, "closurerepozip")
             self.assertTrue(restarted.activate_engine(spec.id))
             self.assertIsInstance(restarted.active_workspace, UniversalWorkspace)
-            self.assertEqual(restarted.windowTitle(), "Closurerepozip 0.0.1 — Felina Fetcher 0.2.9")
+            self.assertEqual(restarted.windowTitle(), "Closurerepozip 0.0.1 — Felina Fetcher 0.3.0")
             restarted.active_workspace.start_action.trigger()
             self.assertEqual(restarted.active_workspace.status_message.text(), "Fixture started")
             restarted.active_workspace.stop_action.trigger()

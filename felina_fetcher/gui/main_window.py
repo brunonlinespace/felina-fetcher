@@ -6,14 +6,14 @@ from PyQt6.QtCore import QSettings, QSize, Qt, QUrl, QTimer, QEvent
 from PyQt6.QtGui import QIcon, QPixmap, QDesktopServices, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
     QBoxLayout, QSizePolicy, QStackedWidget, QToolButton, QButtonGroup, QDialog,
-    QLabel, QDialogButtonBox, QMessageBox, QMenu, QPushButton, QTreeWidget, QTreeWidgetItem, QFileDialog)
+    QLabel, QDialogButtonBox, QMessageBox, QMenu, QPushButton, QTreeWidget, QTreeWidgetItem, QFileDialog, QComboBox, QHBoxLayout)
 from ..version import APP_NAME, APP_VERSION, DESKTOP_ID, ORGANISATION, TAGLINE, REPOSITORY
 from ..core.diagnostics import DIAGNOSTICS, write_console
 from ..core.engine_registry import EngineRegistry
 from ..core.discovery import discover_specs
 from ..core.diagnostics import redact
 from ..core.paths import locations, user_engine_root, application_engine_root
-from ..core.payload import install_engine
+from ..core.payload import install_engine, uninstall_engine
 from .menu_projection import MenuProjection
 from .help_dialogs import about_dialog, shortcuts_dialog
 
@@ -64,6 +64,8 @@ class LindoMainWindow(QMainWindow):
         self._status_owner = None
         self._empty_workspace = None
         self._manager = None
+        self._manager_inventory = {}
+        self._pending_removals = {}
         self._about_dialogs = {}
         self._shortcuts_dialog = None
         self._selector_position = self.settings.value('selector/position', 'top')
@@ -100,8 +102,6 @@ class LindoMainWindow(QMainWindow):
         self._next_action = self._engine_menu.addAction('Next Engine', lambda: self.cycle_engine(1))
         self._next_action.setShortcuts([QKeySequence('Ctrl+Right'), QKeySequence('Ctrl+Down')])
         self._engine_menu.addSeparator()
-        self._install_engine_action = self._engine_menu.addAction('Install Engine…', self.install_engine_dialog)
-        self._install_engine_action.setShortcut('Ctrl+Shift+I')
         self._engine_menu.addAction('Open User Engines Folder', lambda: self.open_engine_folder(user_engine_root()))
         self._engine_menu.addAction('Open Application Engines Folder', lambda: self.open_engine_folder(application_engine_root()))
         self._empty_file_menu = QMenu('&File', self)
@@ -342,14 +342,11 @@ class LindoMainWindow(QMainWindow):
             self._empty_heading = QLabel(page)
             self._empty_heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(self._empty_heading)
-            message = QLabel('Install an engine or open Engine Manager to inspect availability. Restart after adding or removing engines.', page)
+            message = QLabel('Open Engine Manager to install or uninstall engines. Restart after package changes.', page)
             message.setWordWrap(True)
             message.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(message)
             self._empty_detail = message
-            button = QPushButton('Install Engine…', page)
-            button.clicked.connect(self.install_engine_dialog)
-            layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
             manager_button = QPushButton('Engine Manager…', page)
             manager_button.clicked.connect(self.show_engine_manager)
             layout.addWidget(manager_button, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -362,7 +359,7 @@ class LindoMainWindow(QMainWindow):
         self._empty_detail.setText(
             'Open Engine Manager to inspect engine availability or install another engine. Restart after adding or removing engines.'
             if has_engines else
-            'Install an engine or open Engine Manager to inspect availability. Restart after adding or removing engines.')
+            'Open Engine Manager to install or uninstall engines. Restart after package changes.')
         self.engine_stack.setCurrentWidget(self._empty_workspace)
         self._replace_menus([self._empty_file_menu.menuAction()])
         self.statusBar().show()
@@ -530,23 +527,94 @@ class LindoMainWindow(QMainWindow):
         if self.active_engine_id is None:
             self._select_initial_engine()
 
+    def _management_stores(self):
+        # Preserve the same priority and physical-store deduplication as discovery.
+        stores = {}
+        for p in (user_engine_root(), application_engine_root()):
+            stores.setdefault(p.resolve(), p.absolute())
+        return tuple(stores.values())
+
     def install_engine_dialog(self):
-        if self.shutting_down:
+        if self.shutting_down or self._confirming_shutdown:
             return
-        filename, _ = QFileDialog.getOpenFileName(self, 'Install Engine', '', 'Engine ZIP (*.zip)')
+        parent = self._manager or self
+        destination = (Path(self._manager_destination.currentData())
+                       if self._manager is not None else user_engine_root())
+        filename, _ = QFileDialog.getOpenFileName(parent, 'Install Engine', '', 'Engine ZIP (*.zip)')
         if not filename:
             return
-        answer = QMessageBox.question(self, APP_NAME,
-            'Engines contain executable Python code. Only install an engine you trust. Install this ZIP in the user engines folder?',
+        answer = QMessageBox.question(parent, APP_NAME,
+            'Engines contain executable Python code. Only install an engine you trust.\n\n'
+            f'Install this ZIP in {destination}?',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes:
             return
         try:
-            installed = install_engine(filename, user_engine_root(), other_stores=(application_engine_root(),))
+            installed = install_engine(filename, destination,
+                other_stores=tuple(p for p in self._management_stores() if p.resolve() != destination.resolve()))
         except Exception as exc:
-            QMessageBox.warning(self, APP_NAME, redact(f'Engine not installed: {exc}'))
+            QMessageBox.warning(parent, APP_NAME, redact(f'Engine not installed: {exc}'))
             return
-        QMessageBox.information(self, APP_NAME, f'Installed {installed.name}. Restart Felina Fetcher to discover it.')
+        if self._manager is not None:
+            self._populate_engine_manager(select=installed.resolve())
+        QMessageBox.information(parent, APP_NAME, f'Installed {installed.name}. Restart Felina Fetcher to use it.')
+
+    def _manager_selected_path(self):
+        item = self._manager_tree.currentItem()
+        value = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        return Path(value) if value else None
+
+    def _manager_busy(self, spec):
+        workspace = self.registry.existing_workspace(spec.id)
+        return workspace is not None and workspace.operation_active()
+
+    def _update_manager_selection(self):
+        if self._manager is None:
+            return
+        path = self._manager_selected_path()
+        spec = self._manager_inventory.get(path)
+        pending = path in self._pending_removals
+        button = self._manager_uninstall
+        button.setText('Cancel Uninstall' if pending else 'Uninstall…')
+        busy = spec is not None and self._manager_busy(spec)
+        button.setEnabled(not self.shutting_down and not self._confirming_shutdown
+                          and (pending or (spec is not None and not busy)))
+        button.setToolTip('Cancel scheduled removal' if pending else
+                          'Stop the selected engine’s active operation first.' if busy else
+                          'Select an intact engine package to uninstall. Rejected packages must be inspected manually.'
+                          if spec is None else 'Remove the selected engine package, not its data or preferences.')
+
+    def uninstall_engine_dialog(self):
+        if self.shutting_down or self._confirming_shutdown or self._manager is None:
+            return
+        path = self._manager_selected_path()
+        if path in self._pending_removals:
+            del self._pending_removals[path]
+            self._populate_engine_manager(select=path)
+            return
+        spec = self._manager_inventory.get(path)
+        if spec is None or self._manager_busy(spec):
+            return
+        # Anything registered at startup stays on disk until the last local
+        # controller has finalized; worker dispatch may re-open those files.
+        registered = any(s.source_directory == path for s in self.registry.specs())
+        timing = ('The package will be removed when this Felina Fetcher session exits safely.'
+                  if registered else 'The package will be removed now.')
+        answer = QMessageBox.question(self._manager, APP_NAME,
+            f'Uninstall {spec.name} {spec.version}?\n\n{path}\n\n{timing}\n'
+            'Close all other Felina Fetcher instances before proceeding. '
+            'Downloaded content and preferences outside the engine package are kept.',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes or self._manager_busy(spec):
+            return
+        if registered:
+            self._pending_removals[path] = spec.fingerprint
+        else:
+            try:
+                uninstall_engine(path, stores=self._management_stores(), fingerprint=spec.fingerprint)
+            except Exception as exc:
+                QMessageBox.warning(self._manager, APP_NAME, redact(f'Engine not uninstalled: {exc}'))
+        self._populate_engine_manager(select=path)
 
     def open_engine_folder(self, folder):
         if self.shutting_down:
@@ -564,39 +632,88 @@ class LindoMainWindow(QMainWindow):
         if self._manager is None:
             dialog = QDialog(self)
             dialog.setWindowTitle('Engine Manager')
-            dialog.resize(720, 320)
+            dialog.resize(840, 360)
             layout = QVBoxLayout(dialog)
-            label = QLabel('Discovered local engines. Restart Felina Fetcher after adding or removing packages. Refresh checks availability of discovered engines only.', dialog)
+            label = QLabel('Install, uninstall and inspect local engines. Restart after package changes. '
+                           'Packages used by this session are removed on exit.', dialog)
             label.setWordWrap(True)
             layout.addWidget(label)
             self._manager_tree = QTreeWidget(dialog)
-            self._manager_tree.setHeaderLabels(['Engine', 'Version', 'State', 'Details'])
+            self._manager_tree.setHeaderLabels(['Engine', 'Version', 'State', 'Location', 'Details'])
             self._manager_tree.setRootIsDecorated(False)
             self._manager_tree.setWordWrap(True)
             layout.addWidget(self._manager_tree)
+            store_row = QHBoxLayout()
+            store_row.addWidget(QLabel('Install to:', dialog))
+            self._manager_destination = QComboBox(dialog)
+            stores = self._management_stores()
+            for index, store in enumerate(stores):
+                self._manager_destination.addItem('User engines' if index == 0 else 'Application engines (portable)', str(store))
+                self._manager_destination.setItemData(index, str(store), Qt.ItemDataRole.ToolTipRole)
+            store_row.addWidget(self._manager_destination)
+            store_row.addStretch(1)
+            layout.addLayout(store_row)
             buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
-            refresh = buttons.addButton('Refresh Availability', QDialogButtonBox.ButtonRole.ActionRole)
+            self._manager_install = buttons.addButton('Install…', QDialogButtonBox.ButtonRole.ActionRole)
+            self._manager_uninstall = buttons.addButton('Uninstall…', QDialogButtonBox.ButtonRole.ActionRole)
+            refresh = buttons.addButton('Refresh', QDialogButtonBox.ButtonRole.ActionRole)
+            self._manager_install.clicked.connect(self.install_engine_dialog)
+            self._manager_uninstall.clicked.connect(self.uninstall_engine_dialog)
             refresh.clicked.connect(self.refresh_engines)
             buttons.rejected.connect(dialog.hide)
             layout.addWidget(buttons)
             self._manager = dialog
+            self._manager_tree.currentItemChanged.connect(lambda *_: self._update_manager_selection())
         self._populate_engine_manager()
         self._manager.show()
         self._manager.raise_()
 
-    def _populate_engine_manager(self):
-        self._manager_tree.clear()
-        for spec in self.registry.specs():
-            state = self.registry.availability(spec.id)
-            detail = redact(state.detail)
-            item = QTreeWidgetItem([spec.name, spec.version, state.state, detail])
-            item.setIcon(0, QIcon(str(spec.logo)))
-            item.setToolTip(3, detail + '\nProcessing foundation: ' + spec.foundation_version + '\nEngine package: ' + str(spec.source_directory))
-            self._manager_tree.addTopLevelItem(item)
-        for package, detail in self.discovery_issues:
-            self._manager_tree.addTopLevelItem(QTreeWidgetItem([package, '', 'Discovery rejected', redact(detail)]))
-        for column in range(3):
-            self._manager_tree.resizeColumnToContents(column)
+    def _populate_engine_manager(self, select=None):
+        if self._manager is None:
+            return
+        select = select or self._manager_selected_path()
+        self._manager_inventory = {}
+        tree = self._manager_tree
+        tree.clear()
+        registered = {s.source_directory: s for s in self.registry.specs()}
+        claimed = set()
+        for index, store in enumerate(self._management_stores()):
+            issues = []
+            specs = discover_specs(stores=(store,), issues=issues)
+            location = 'User' if index == 0 else 'Application'
+            for spec in specs:
+                path = spec.source_directory
+                self._manager_inventory[path] = spec
+                prior = registered.get(path)
+                if path in self._pending_removals:
+                    state, detail = 'Uninstall on exit', 'Scheduled for removal after all workspaces finalize.'
+                elif spec.source_package.casefold() in claimed:
+                    state, detail = 'Shadowed', 'A higher-priority user package takes precedence.'
+                elif prior is not None and prior.fingerprint == spec.fingerprint:
+                    availability = self.registry.availability(prior.id)
+                    state, detail = availability.state, redact(availability.detail)
+                else:
+                    state, detail = 'Restart required', 'Package installed or changed; restart to use it.'
+                item = QTreeWidgetItem([spec.name, spec.version, state, location, detail])
+                item.setIcon(0, QIcon(str(spec.logo)))
+                item.setData(0, Qt.ItemDataRole.UserRole, str(path))
+                item.setToolTip(4, detail + '\nProcessing foundation: ' + spec.foundation_version + '\nEngine package: ' + str(path))
+                item.setToolTip(3, str(path))
+                tree.addTopLevelItem(item)
+                if path == select:
+                    tree.setCurrentItem(item)
+            for package, detail in issues:
+                # Invalid preferred directory masks an identically named local package.
+                tree.addTopLevelItem(QTreeWidgetItem([package, '', 'Discovery rejected', location, redact(detail)]))
+            try:
+                claimed.update(p.name.casefold() for p in store.iterdir()
+                               if not p.name.startswith('.') and p.name != '__pycache__'
+                               and (p.is_dir() or p.is_symlink()))
+            except OSError:
+                pass
+        for column in range(4):
+            tree.resizeColumnToContents(column)
+        self._update_manager_selection()
 
     def _update_activity(self):
         for spec in self.registry.specs():
@@ -606,6 +723,8 @@ class LindoMainWindow(QMainWindow):
             label = spec.name + (' •' if active else '')
             if button.text() != label:
                 button.setText(label)
+        if self._manager is not None:
+            self._update_manager_selection()
 
     def closeEvent(self, event):
         if self._shutdown_complete:
@@ -658,6 +777,18 @@ class LindoMainWindow(QMainWindow):
         self._shutdown_timer.stop()
         for workspace in self.registry.workspaces():
             workspace.finalize_shutdown()
+        # No removal while a local worker/controller is still alive.
+        failures = []
+        for path, fingerprint in tuple(self._pending_removals.items()):
+            try:
+                uninstall_engine(path, stores=self._management_stores(), fingerprint=fingerprint)
+            except Exception as exc:
+                failures.append(f'{path}: {exc}')
+        self._pending_removals.clear()
+        if failures:
+            detail = redact('Could not complete engine removal. Inspect the package and retry in Engine Manager.\n\n' + '\n'.join(failures))
+            DIAGNOSTICS.stage(detail)
+            QMessageBox.warning(self, APP_NAME, detail)
         self.settings.setValue('geometry', self.saveGeometry())
         if self.active_engine_id is not None:
             self.settings.setValue('active_engine', self.active_engine_id)
@@ -761,7 +892,7 @@ def _run_host_smoke_test(app):
             elif state.state == 'Load failed':
                 ok = False
         window.show_engine_manager()
-        ok = window._manager_tree.topLevelItemCount() == (len(window.registry.specs()) + len(window.discovery_issues)) and ok and not window.discovery_issues
+        ok = window._manager_tree.topLevelItemCount() >= (len(window.registry.specs()) + len(window.discovery_issues)) and ok and not window.discovery_issues
         window.close()
         deadline = monotonic() + 15
         while window.isVisible() and monotonic() < deadline:

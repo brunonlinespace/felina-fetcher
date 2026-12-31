@@ -10,7 +10,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from felina_fetcher.core.workspace_spec import *
 from felina_fetcher.core.engine_registry import EngineRegistry, EngineSpec
-from felina_fetcher.core.payload import API_VERSION, SUPPORTED_API_VERSIONS
+from felina_fetcher.core.payload import API_VERSION, SUPPORTED_API_VERSIONS, code_directory
 
 class FictionalController:
     def start(self):
@@ -94,7 +94,7 @@ class ContractTests(unittest.TestCase):
             validate_workspace(replace(spec,action_groups=(ActionGroupSpec("group",(("a","missing"),)),)),"unseen")
 
     def test_qrawlina_static_helpers_preserved(self):
-        path=Path(__file__).resolve().parents[1]/"engines/qrawlina/workspace.py"
+        path=code_directory(Path(__file__).resolve().parents[1]/"engines/qrawlina")/"workspace.py"
         if not path.exists(): self.skipTest("external Qrawlina payload not staged")
         t=ast.parse(path.read_text())
         c=next(n for n in t.body if isinstance(n,ast.ClassDef) and n.name=="QrawlinaOperations")
@@ -104,7 +104,7 @@ class ContractTests(unittest.TestCase):
                          "_is_download_tree_file","_lexical_path","_dialog_title"}.issubset(static))
 
     def test_youlina_no_independent_workspace(self):
-        path=Path(__file__).resolve().parents[1]/"engines/youlina/workspace.py"
+        path=code_directory(Path(__file__).resolve().parents[1]/"engines/youlina")/"workspace.py"
         if not path.exists(): self.skipTest("external Youlina payload not staged")
         t=ast.parse(path.read_text())
         c=next(n for n in t.body if isinstance(n,ast.ClassDef) and n.name=="YoulinaController")
@@ -129,7 +129,7 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(ValueError): validate_workspace(bad,"unseen")
 
     def test_sbooqydoo_no_independent_workspace(self):
-        path=Path(__file__).resolve().parents[1]/"engines/sbooqydoo/workspace.py"
+        path=code_directory(Path(__file__).resolve().parents[1]/"engines/sbooqydoo")/"workspace.py"
         if not path.exists(): self.skipTest("external Sbooqydoo payload not staged")
         t=ast.parse(path.read_text())
         c=next(n for n in t.body if isinstance(n,ast.ClassDef) and n.name=="SbooqydooController")
@@ -146,7 +146,7 @@ class ContractTests(unittest.TestCase):
         strings=[n.value.lower() for n in ast.walk(tree) if isinstance(n,ast.Constant) and isinstance(n.value,str)]
         self.assertFalse(any(word in value for word in ("qrawlina","youlina","sbooqydoo","syndina") for value in strings if not value.startswith("framework-owned")))
     def test_controller_no_workspace(self):
-        path=Path(__file__).resolve().parents[1]/"engines/qrawlina/workspace.py"
+        path=code_directory(Path(__file__).resolve().parents[1]/"engines/qrawlina")/"workspace.py"
         if not path.exists(): self.skipTest("external Qrawlina payload not staged")
         t=ast.parse(path.read_text())
         classes=[n for n in t.body if isinstance(n,ast.ClassDef) and n.name.startswith("Qrawlina")]

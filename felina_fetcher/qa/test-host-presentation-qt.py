@@ -60,10 +60,10 @@ class Presentation(unittest.TestCase):
 
     def test_empty_host(self):
         h = self.create(empty=True)
-        self.assertEqual(h.windowTitle(), 'Felina Fetcher 0.2.9')
+        self.assertEqual(h.windowTitle(), 'Felina Fetcher 0.3.0')
         self.assertTrue(h.engine_selector.isHidden())
         texts = [item.text() for item in h._empty_workspace.findChildren(QLabel)]
-        for text in ('Felina Fetcher', 'Version 0.2.9', 'Modular web harvesting workbench', 'No engines installed'):
+        for text in ('Felina Fetcher', 'Version 0.3.0', 'Modular web harvesting workbench', 'No engines installed'):
             self.assertIn(text, texts)
         self.assertEqual(h.statusBar().currentMessage(), 'No engines installed')
         self.assertEqual(self.ordered(h._host_view_menu), ['Engine Selector'])
@@ -106,7 +106,7 @@ class Presentation(unittest.TestCase):
         first = specs[0]
         self.assertTrue(h.activate_engine(first.id))
         w = h.active_workspace
-        self.assertEqual(h.windowTitle(), f'{first.name} {first.version} — Felina Fetcher 0.2.9')
+        self.assertEqual(h.windowTitle(), f'{first.name} {first.version} — Felina Fetcher 0.3.0')
         native = h.menuBar()
         root_actions = tuple(native.actions())
         selector = self.action(h._host_view_menu, 'Engine Selector').menu()
@@ -230,7 +230,7 @@ class Presentation(unittest.TestCase):
                         yield from ((seq.toString(), a.text()) for seq in a.shortcuts() if not seq.isEmpty())
             keys = [item for action in h.menuBar().actions() if action.isVisible() and action.menu()
                     for item in collect(action.menu())]
-            for key, label in (('Ctrl+Shift+E','Engine Manager…'), ('Ctrl+Shift+I','Install Engine…')):
+            for key, label in (('Ctrl+Shift+E','Engine Manager…'),):
                 self.assertEqual([value for value, name in keys if value==key], [key])
                 self.assertIn((key,label),keys)
             if spec.id == 'sbooqydoo':
@@ -250,7 +250,7 @@ class Presentation(unittest.TestCase):
         with patch.object(QFileDialog,'getOpenFileName',return_value=('','')) as picker:
             QTest.keyClick(h.active_workspace, Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier|Qt.KeyboardModifier.ShiftModifier)
             self.app.processEvents()
-            picker.assert_called_once()
+            picker.assert_not_called()
 
     def test_url_drag_drop_retained(self):
         from types import SimpleNamespace

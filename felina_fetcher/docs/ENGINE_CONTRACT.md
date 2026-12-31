@@ -1,4 +1,8 @@
-# Lindo Engine API 3 — Felina Fetcher 0.2.9
+# Lindo Engine API 3 — Felina Fetcher 0.3.0
+
+## 0.3.0 standard repository layout and management
+
+New repositories expose exactly entry.py, engine.json, README.md, LICENSE and engine/. The implementation directory contains __init__.py, requirements.txt, ENGINE_MANIFEST.sha256, assets, documentation and modules. Manifest paths remain relative to the repository root; exclude the manifest itself. The metadata logo path is root-relative (for example engine/assets/logo.png), documentation is README.md, and logical module/function targets remain unchanged. The host maps the physical engine/ implementation to the same felina_fetcher.engines.<package> namespace; entry.py at root retains package-relative imports. The public descriptor API 3 and schema 2 are unchanged. Legacy flat packages are still accepted. Engine Manager is the sole graphical installation/removal interface; Ctrl+Shift+E opens it. Ctrl+Shift+I is no longer reserved by the host. Both stores are displayed separately. Close all other instances before removing an engine; registered packages are removed only after the local workspace shutdown barrier. Invalid packages require manual inspection.
 
 ## 0.2.9 repository ZIP installation
 
@@ -54,7 +58,7 @@ API 3 in 0.2.2 supports the original declarations without modification and adds 
 
 ## Package contract
 
-An engine is a trusted Python package directory (not a separate Pythoine application). The engine repository is the distribution source: GitHub Code → Download ZIP works without a separately published release asset. The installer accepts a flat engine ZIP, a single folder containing the engine files (including a GitHub repository/branch wrapper), or a single repository wrapper containing exactly one immediate package directory declaring engine.json. It reads the package name from validated metadata, normalizes the directory in private staging, then validates the complete manifest before installing. Outer repository files are not part of a nested package and are not installed. For a flat repository, all files in the engine payload must be covered by its manifest. Installed and manually extracted engine directories still use the canonical package name. Store metadata in engine.json and a complete ENGINE_MANIFEST.sha256 (paths relative to the engine directory; exclude only the manifest itself). Each manifest line is 64 lowercase SHA-256 characters, two spaces, then a portable POSIX-relative file path. Include __init__.py, LICENSE, requirements.txt, artwork and documentation; no cached bytecode or symlinks. Keep engine source immutable during running sessions.
+An engine is a trusted Python package directory (not a separate Pythoine application). The engine repository is the distribution source: GitHub Code → Download ZIP works without a separately published release asset. The installer accepts a flat engine ZIP, a single folder containing the engine files (including a GitHub repository/branch wrapper), or a single repository wrapper containing exactly one immediate package directory declaring engine.json. It reads the package name from validated metadata, normalizes the directory in private staging, then validates the complete manifest before installing. Outer repository files are not part of a nested package and are not installed. For a flat repository, all files in the engine payload must be covered by its manifest. Installed and manually extracted engine directories still use the canonical package name. Store metadata in engine.json and a complete engine/ENGINE_MANIFEST.sha256 (legacy flat: ENGINE_MANIFEST.sha256; paths relative to the repository root; exclude only the manifest itself). Each manifest line is 64 lowercase SHA-256 characters, two spaces, then a portable POSIX-relative file path. Include __init__.py, LICENSE, requirements.txt, artwork and documentation; no cached bytecode or symlinks. Keep engine source immutable during running sessions.
 
 Examples of the schema:
 ```json
@@ -68,7 +72,7 @@ Examples of the schema:
   "api_version": 3,
   "publisher_id": "brunonlinespace",
   "repository": "https://github.com/brunonlinespace/example",
-  "logo": "assets/logo.png",
+  "logo": "engine/assets/logo.png",
   "documentation": "README.md",
   "entry_point": "entry:describe_workspace",
   "modules": ["workspace"],

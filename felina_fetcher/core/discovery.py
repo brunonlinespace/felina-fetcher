@@ -6,36 +6,42 @@ from pathlib import Path
 import sys
 from .engine_registry import EngineSpec
 from .paths import engine_stores
-from .payload import validate, API_VERSION, repository_url
+from .payload import validate, API_VERSION, repository_url, code_directory
 
 CONTRACT_VERSION = API_VERSION
 NAMESPACE = 'felina_fetcher.engines'
 
 
+def _load_package(root, meta, fingerprint):
+    # Confirm the selected package still matches discovery before executing.
+    name = NAMESPACE + '.' + meta['package']
+    code = code_directory(root)
+    existing = sys.modules.get(name)
+    if existing is None:
+        current, digest = validate(root)
+        if current != meta or digest != fingerprint:
+            raise RuntimeError('Engine changed after discovery; restart Felina Fetcher')
+        namespace = import_module(NAMESPACE)
+        spec = spec_from_file_location(name, code/'__init__.py', submodule_search_locations=[str(root), str(code)] if code != root else [str(root)])
+        if spec is None or spec.loader is None:
+            raise ImportError('Engine package loader unavailable')
+        module = module_from_spec(spec)
+        sys.modules[name] = module
+        try:
+            spec.loader.exec_module(module)
+        except BaseException:
+            sys.modules.pop(name, None)
+            raise
+        setattr(namespace,meta['package'],module)
+        existing=module
+    if Path(existing.__file__).resolve().parent != code.resolve():
+        raise RuntimeError('Engine package already loaded from a different location; restart Felina Fetcher')
+    return name
+
+
 def _callable(root, meta, fingerprint, target):
     def invoke(*args):
-        # Confirm the selected package still matches discovery before executing.
-        name = NAMESPACE + '.' + meta['package']
-        existing = sys.modules.get(name)
-        if existing is None:
-            current, digest = validate(root)
-            if current != meta or digest != fingerprint:
-                raise RuntimeError('Engine changed after discovery; restart Felina Fetcher')
-            namespace = import_module(NAMESPACE)
-            spec = spec_from_file_location(name, root/'__init__.py', submodule_search_locations=[str(root)])
-            if spec is None or spec.loader is None:
-                raise ImportError('Engine package loader unavailable')
-            module = module_from_spec(spec)
-            sys.modules[name] = module
-            try:
-                spec.loader.exec_module(module)
-            except BaseException:
-                sys.modules.pop(name, None)
-                raise
-            setattr(namespace,meta['package'],module)
-            existing=module
-        if Path(existing.__file__).resolve().parent != root.resolve():
-            raise RuntimeError('Engine package already loaded from a different location; restart Felina Fetcher')
+        name = _load_package(root, meta, fingerprint)
         mod, attr = target.split(':')
         fn = getattr(import_module(name+'.'+mod), attr)
         if not callable(fn):

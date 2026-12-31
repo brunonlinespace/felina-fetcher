@@ -7,6 +7,8 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine_test_support import load_engine
+load_engine('youlina')
 from felina_fetcher.engines.youlina import runtime_support as rt
 from felina_fetcher.engines.youlina.video_downloader import VideoCapabilities
 

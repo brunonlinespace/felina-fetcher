@@ -1,7 +1,7 @@
 """Engine-local identity projection retained for workspace settings and logs."""
 from dataclasses import dataclass
 from .paths import locations
-from .payload import metadata, sha, MANIFEST
+from .payload import metadata, sha, package_root, manifest_path
 
 @dataclass(frozen=True)
 class EngineIdentity:
@@ -18,5 +18,6 @@ class EngineIdentity:
 
 
 def engine_identity(root):
+    root=package_root(root)
     m=metadata(root)
-    return EngineIdentity(m['id'],m['version'],m['repository'],sha(root/MANIFEST))
+    return EngineIdentity(m['id'],m['version'],m['repository'],sha(manifest_path(root)))
