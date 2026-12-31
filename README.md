@@ -10,7 +10,7 @@
 
 Felina Fetcher brings focused web harvesting engines together in a consistent desktop interface. Each engine retains its own purpose, processing logic and independently released payload; Felina provides the common workbench.
 
-**Current release:** 0.2.8
+**Current release:** 0.2.9
 
 Repository: <https://github.com/brunonlinespace/felina-fetcher>
 
@@ -26,13 +26,13 @@ The host can run with no engines, one engine or several. Download and install on
 
 ## Engines — definitive index
 
-- **[Libralina](https://github.com/brunonlinespace/libralina)** — Digital-book repository search, public file acquisition, metadata and local library management.
-- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** — Same-site website crawling and selective retrieval of linked files.
-- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** — Bookmark inspection, link checking, duplicate detection and offline report review.
-- **[Syndina](https://github.com/brunonlinespace/syndina)** — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
-- **[Youlina](https://github.com/brunonlinespace/youlina)** — Focused direct single-video YouTube video/audio downloads.
+- **[Libralina](https://github.com/brunonlinespace/libralina)** (0.0.7) — Digital-book repository search, public file acquisition, metadata and local library management.
+- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** (0.4.2) — Same-site website crawling and selective retrieval of linked files.
+- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** (0.2.1) — Bookmark inspection, link checking, duplicate detection and offline report review.
+- **[Syndina](https://github.com/brunonlinespace/syndina)** (0.0.7) — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
+- **[Youlina](https://github.com/brunonlinespace/youlina)** (0.3.5) — Focused direct single-video YouTube video/audio downloads.
 
-Each repository releases its own engine ZIP. Engines are not separate standalone applications and are not individually registered with Suite Pythoine.
+Each engine can be installed directly from its repository using GitHub Code → Download ZIP; separately published ZIPs are optional. Engines are not separate standalone applications and are not individually registered with Suite Pythoine.
 
 ## Highlights
 
@@ -77,7 +77,7 @@ Engine processing, search results, feed preview content, report handling, acquis
 - **Engine Manager…** — inspect versions, availability, dependency diagnostics and rejected packages.
 - **Refresh Availability** — recheck currently discovered packages; restart for newly added packages.
 - **Previous Engine** / **Next Engine** — cycle through available engines, wrapping around.
-- **Install Engine…** — validate and install a trusted released engine ZIP in the user engine store.
+- **Install Engine…** — validate and install a trusted engine repository ZIP or packaged engine ZIP in the user engine store.
 - Open User Engines Folder / Open Application Engines Folder.
 
 ### Help
@@ -133,7 +133,7 @@ With a Suite version/catalogue that recognizes Felina Fetcher's current componen
 
 ### Installing engines
 
-Download the specifically released engine ZIP from the desired engine repository's Releases page. Select **Engines → Install Engine…** and restart the host. Alternatively, extract the single engine package folder into a supported engines location while all Felina instances are closed.
+Open the desired engine's GitHub repository and select **Code → Download ZIP**. A separately published engine ZIP is also accepted. Select **Engines → Install Engine…** and restart the host. Alternatively, extract the single engine package folder into a supported engines location while all Felina instances are closed.
 
 | Mode | Engine location |
 |---|---|
@@ -142,7 +142,7 @@ Download the specifically released engine ZIP from the desired engine repository
 | Source portable | `felina_fetcher/engines/` |
 | Frozen portable | `engines/` beside the executable or outer AppImage |
 
-Use the Engines menu to open either supported location. User installations take precedence. To update a package, close all instances and replace its extracted directory rather than merging files. The host validates API 3 metadata and package integrity. Only install trusted engine code. GitHub's automatically generated source archives are not the engine installation ZIPs.
+Use the Engines menu to open either supported location. User installations take precedence. To update a package, close all instances and replace its extracted directory rather than merging files. The host validates API 3 metadata and package integrity. Only install trusted engine code. Felina 0.2.9 accepts GitHub's automatically generated source ZIPs and installs each engine under the canonical package name declared in engine.json. Each engine must contain a valid integrity manifest; repository wrappers are not part of the installed payload.
 
 ## Configuration and diagnostics
 

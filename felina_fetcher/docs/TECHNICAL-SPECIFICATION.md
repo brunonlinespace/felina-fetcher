@@ -1,3 +1,13 @@
+# Felina Fetcher 0.2.9 — engine repository ZIP installation
+
+Exact parent Felina Fetcher 0.2.8 source SHA-256 1fc667c22fda3e0cfbd9e71c4990326213bba8fdbd57bb58b32546709ed857d6.
+
+The installer no longer equates an archive wrapper's directory name with an engine's installed Python package name. It locates a single declaration in one of the supported archive layouts, validates the descriptor without requiring its temporary folder name to match, stages the payload under the declared canonical name, and applies the original complete package validation before transactional installation. API 3, schema 2, publisher/repository checks, dependency contracts, manifest coverage/hashes, path safety, size limits, no-overwrite rules and lazy discovery are unchanged. No engine-specific registry, no engine source changes, no requirement for a GitHub release asset, no network download or install automation.
+
+Flat repositories must keep ENGINE_MANIFEST.sha256 synchronized with the files they publish. For nested payloads, repository-only files outside the package are not installed. Manually installed package directories retain the canonical name, as before. Original engine READMEs may still contain obsolete release-archive instructions; GitHub source ZIP support is provided by host 0.2.9.
+
+## Previous release specification (historical)
+
 # Felina Fetcher 0.2.8 — Help grouping, empty workspace identity and engine public documentation
 
 ## Exact release scope

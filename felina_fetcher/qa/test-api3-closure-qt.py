@@ -129,6 +129,44 @@ class ClosureTests(unittest.TestCase):
         self.assertIs(host.active_workspace,fifth_view)
         self.assertEqual(fifth_view.start_action.shortcut().toString(),"F5")
 
+    def test_repository_zip_via_dialog_then_restart(self):
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from felina_fetcher.core.paths import user_engine_root
+        from felina_fetcher.core.discovery import discover_specs, dispatch_command
+        from felina_fetcher.gui.universal_workspace import UniversalWorkspace
+        p = make_package(self.root/"build", "closurerepozip")
+        archive = self.root/"arbitrary-repo-main.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            for f in p.rglob("*"):
+                if f.is_file():
+                    z.write(f, "arbitrary-repo-main/" + f.relative_to(p).as_posix())
+        portable = self.root/"empty-portable"
+        with patch("felina_fetcher.core.paths.application_engine_root", return_value=portable), \
+             patch("felina_fetcher.gui.main_window.application_engine_root", return_value=portable):
+            host = self.host()
+            self.assertEqual(host.registry.specs(), ())
+            with patch.object(QFileDialog,"getOpenFileName",return_value=(str(archive),"")), \
+                 patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes), \
+                 patch.object(QMessageBox,"information") as success, \
+                 patch.object(QMessageBox,"warning") as failure:
+                host.install_engine_dialog()
+                failure.assert_not_called()
+                success.assert_called_once()
+            self.assertTrue((user_engine_root()/"closurerepozip"/"engine.json").is_file())
+            self.assertNotIn("felina_fetcher.engines.closurerepozip",sys.modules)
+            host.close()
+            self.app.processEvents()
+            restarted = self.host()
+            spec, = discover_specs()
+            self.assertEqual(spec.id, "closurerepozip")
+            self.assertTrue(restarted.activate_engine(spec.id))
+            self.assertIsInstance(restarted.active_workspace, UniversalWorkspace)
+            self.assertEqual(restarted.windowTitle(), "Closurerepozip 0.0.1 — Felina Fetcher 0.2.9")
+            restarted.active_workspace.start_action.trigger()
+            self.assertEqual(restarted.active_workspace.status_message.text(), "Fixture started")
+            restarted.active_workspace.stop_action.trigger()
+            self.assertEqual(dispatch_command(["--closurerepozip","8"],(spec,)),8)
+
     def test_api3_non_descriptor_refused_with_previous_workspace_preserved(self):
         from felina_fetcher.core.paths import user_engine_root
         from felina_fetcher.gui.universal_workspace import UniversalWorkspace

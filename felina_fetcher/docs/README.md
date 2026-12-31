@@ -1,6 +1,6 @@
 # Felina Fetcher
 
-**Current release: 0.2.8**
+**Current release: 0.2.9**
 
 Modular web harvesting workbench. One application, independently installed engines.
 
@@ -17,7 +17,7 @@ python main.py
 
 ## Engines
 
-Download a compatible engine release ZIP and select **Engines → Install Engine…**. Restart Felina Fetcher. Alternatively close every instance and manually extract the engine package directory into either of the engine locations:
+Download an API 3 engine directly from its GitHub repository using **Code → Download ZIP** (a separately published engine ZIP is optional) and select **Engines → Install Engine…**. Restart Felina Fetcher. Alternatively close every instance and manually extract the engine package directory into either of the engine locations:
 
 | Environment | Folder |
 |---|---|
@@ -28,9 +28,9 @@ Download a compatible engine release ZIP and select **Engines → Install Engine
 
 The Engines menu opens both locations. User packages take precedence. A damaged preferred package is diagnosed rather than silently falling back. The installer never overwrites an existing engine: to replace it, close **all** instances, back up the existing package, and replace the directory manually. No online catalogue, automatic downloads or preference migration. Only install trusted code; an engine executes with the application's privileges.
 
-**API 3 remains the sole supported engine contract. Schema 2 is unchanged.** The corresponding reissued packages are Qrawlina 0.4.2, Youlina 0.3.5, Sbooqydoo 0.2.1, Syndina 0.0.7 and Librina 0.0.6. Each includes its comprehensive public README as the package's documentation file, with previous documentation retained internally. The processing modules and dependencies were preserved. Sbooqydoo's Extract / Export Results shortcut is now Ctrl+Alt+E to reserve Ctrl+Shift+E for host Engine Manager. Ctrl+Shift+I installs an engine. No API 2 or preference migration work is included.
+**API 3 remains the sole supported engine contract. Schema 2 is unchanged.** At this release the existing engine versions are Qrawlina 0.4.2, Youlina 0.3.5, Sbooqydoo 0.2.1, Syndina 0.0.7 and Libralina 0.0.7; this list is documentation only, not a host registry. Each includes its comprehensive public README as the package's documentation file, with previous documentation retained internally. The processing modules and dependencies were preserved. Sbooqydoo's Extract / Export Results shortcut is now Ctrl+Alt+E to reserve Ctrl+Shift+E for host Engine Manager. Ctrl+Shift+I installs an engine. No API 2 or preference migration work is included.
 
-Librina searches nine digital book repositories and provides native file acquisition, metadata and local SQLite library management. Optional Calibre export requires a locally available Calibre installation. Existing provider behaviour and limitations are unchanged.
+Libralina searches nine digital book repositories and provides native file acquisition, metadata and local SQLite library management. Optional Calibre export requires a locally available Calibre installation. Existing provider behaviour and limitations are unchanged.
 
 The host now owns permanent File, View, operation and Help menu actions, including shared submenus. Switching engines rebinds callbacks and presentation state rather than moving private actions between native menus. This corrects the ownership defect behind duplicate AppMenu entries; desktop-specific global menu export still requires target-system verification.
 

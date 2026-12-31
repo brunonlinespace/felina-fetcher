@@ -1,4 +1,8 @@
-# Lindo Engine API 3 — Felina Fetcher 0.2.8
+# Lindo Engine API 3 — Felina Fetcher 0.2.9
+
+## 0.2.9 repository ZIP installation
+
+The host normalizes repository archive wrappers in private staging using the declared canonical package name; the engine API, metadata schema and installed-directory integrity rules are unchanged. See the distribution section below. No individually registered engines or release assets are required.
 
 ## 0.2.8 host presentation and documentation
 
@@ -50,7 +54,7 @@ API 3 in 0.2.2 supports the original declarations without modification and adds 
 
 ## Package contract
 
-An engine is a trusted Python package directory (not a separate Pythoine application). Distribute it as a ZIP with exactly one package directory. Store metadata in engine.json and a complete ENGINE_MANIFEST.sha256 (paths relative to the engine directory; exclude only the manifest itself). Each manifest line is 64 lowercase SHA-256 characters, two spaces, then a portable POSIX-relative file path. Include __init__.py, LICENSE, requirements.txt, artwork and documentation; no cached bytecode or symlinks. Keep engine source immutable during running sessions.
+An engine is a trusted Python package directory (not a separate Pythoine application). The engine repository is the distribution source: GitHub Code → Download ZIP works without a separately published release asset. The installer accepts a flat engine ZIP, a single folder containing the engine files (including a GitHub repository/branch wrapper), or a single repository wrapper containing exactly one immediate package directory declaring engine.json. It reads the package name from validated metadata, normalizes the directory in private staging, then validates the complete manifest before installing. Outer repository files are not part of a nested package and are not installed. For a flat repository, all files in the engine payload must be covered by its manifest. Installed and manually extracted engine directories still use the canonical package name. Store metadata in engine.json and a complete ENGINE_MANIFEST.sha256 (paths relative to the engine directory; exclude only the manifest itself). Each manifest line is 64 lowercase SHA-256 characters, two spaces, then a portable POSIX-relative file path. Include __init__.py, LICENSE, requirements.txt, artwork and documentation; no cached bytecode or symlinks. Keep engine source immutable during running sessions.
 
 Examples of the schema:
 ```json

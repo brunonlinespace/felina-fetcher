@@ -122,7 +122,8 @@ def repository_url(engine_id):
     return "https://github.com/brunonlinespace/" + engine_id
 
 
-def metadata(root):
+def _metadata(root, *, require_directory_name):
+    """Read and validate a declaration, independently of its archive wrapper when staging."""
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
         raise ValueError('Engine directory is missing or linked')
@@ -141,7 +142,10 @@ def metadata(root):
     for key in ('id','name','version','foundation_version','package','publisher_id','repository','logo','documentation','entry_point'):
         if not isinstance(m[key],str) or not m[key] or len(m[key])>512 or any(ord(c)<32 for c in m[key]):
             raise ValueError('Invalid engine ' + key)
-    if not ID.fullmatch(m['id']) or m['package'] != m['id'].replace('-','_') or root.name != m['package']:
+    if not ID.fullmatch(m['id']) or m['package'] != m['id'].replace('-','_'):
+        raise ValueError('Engine identity/package mismatch')
+    safe_relative(m['package'])
+    if require_directory_name and root.name != m['package']:
         raise ValueError('Engine identity/package/directory mismatch')
     if not VERSION.fullmatch(m['version']) or not VERSION.fullmatch(m['foundation_version']):
         raise ValueError('Expected ordinary three-part versions')
@@ -176,6 +180,11 @@ def metadata(root):
         raise ValueError('Engine logo must be PNG')
     validate_png(root/m['logo'])
     return m
+
+
+def metadata(root):
+    # Installed/discovered packages always use the canonical import directory.
+    return _metadata(root, require_directory_name=True)
 
 
 def validate(root):
@@ -214,18 +223,52 @@ def validate(root):
                 raise ValueError('Engine exceeds size/file limits')
             actual[rel] = path
     if set(expected)!=set(actual):
-        raise ValueError('Engine manifest coverage mismatch')
+        missing = sorted(set(expected)-set(actual))
+        unlisted = sorted(set(actual)-set(expected))
+        details = []
+        if missing:
+            details.append('missing: ' + ', '.join(missing[:3]) + (' …' if len(missing)>3 else ''))
+        if unlisted:
+            details.append('unlisted: ' + ', '.join(unlisted[:3]) + (' …' if len(unlisted)>3 else ''))
+        raise ValueError('Engine manifest coverage mismatch (' + '; '.join(details) +
+                         '). The engine repository manifest must match the payload.')
     for rel, path in actual.items():
         if sha(path) != expected[rel]:
             raise ValueError('Engine checksum mismatch: '+rel)
     return m, sha(manifest)
 
 
+def _archive_package(unpack, roots):
+    """Locate one declared engine, without interpreting repository/branch names.
+
+    Accept a flat engine ZIP, a single wrapper containing the engine files,
+    or a single repository wrapper containing one package directory. An outer
+    repository's own files are not installed in the nested-package case.
+    A root declaration is authoritative; do not search arbitrary subtrees.
+    """
+    if (unpack/META).is_file():
+        return unpack
+    if len(roots) != 1:
+        raise ValueError('Expected one API 3 engine or one repository wrapper containing it')
+    wrapper = unpack/next(iter(roots))
+    if not wrapper.is_dir():
+        raise ValueError('No engine.json found in the archive')
+    if (wrapper/META).is_file():
+        return wrapper
+    candidates = [p for p in wrapper.iterdir()
+                  if p.is_dir() and (p/META).is_file()]
+    if len(candidates) != 1:
+        raise ValueError('Expected exactly one engine.json at the repository root or in one immediate package directory')
+    return candidates[0]
+
+
 def install_engine(archive, destination, *, other_stores=()):
     """Install a new engine; existing packages are never overwritten.
 
     Remove/replace an installed version manually with every instance closed.
-    No executable code is imported, and the archive is never rewritten.
+    Repository ZIP wrappers are normalized to the declared package name in
+    private staging. No executable code is imported, and no engine file or
+    input archive is rewritten. Full installed-package validation is mandatory.
     """
     archive, destination = Path(archive), Path(destination)
     if not archive.is_file() or archive.is_symlink() or archive.suffix.lower() != '.zip' or archive.stat().st_size > MAX_ZIP:
@@ -278,9 +321,12 @@ def install_engine(archive, destination, *, other_stores=()):
                             shutil.copyfileobj(src,dst)
                         if os.name=="posix" and (info.external_attr>>16)&0o111:
                             target.chmod(0o700)
-                if len(roots)!=1:
-                    raise ValueError('Expected one engine package directory')
-            package=unpack/next(iter(roots))
+            source = _archive_package(unpack, roots)
+            declaration = _metadata(source, require_directory_name=False)
+            canonical = stage/'canonical'
+            canonical.mkdir()
+            package = canonical/declaration['package']
+            source.rename(package)
             m,_=validate(package)
             final=destination/m['package']
             for store in (destination,*other_stores):

@@ -60,10 +60,10 @@ class Presentation(unittest.TestCase):
 
     def test_empty_host(self):
         h = self.create(empty=True)
-        self.assertEqual(h.windowTitle(), 'Felina Fetcher 0.2.8')
+        self.assertEqual(h.windowTitle(), 'Felina Fetcher 0.2.9')
         self.assertTrue(h.engine_selector.isHidden())
         texts = [item.text() for item in h._empty_workspace.findChildren(QLabel)]
-        for text in ('Felina Fetcher', 'Version 0.2.8', 'Modular web harvesting workbench', 'No engines installed'):
+        for text in ('Felina Fetcher', 'Version 0.2.9', 'Modular web harvesting workbench', 'No engines installed'):
             self.assertIn(text, texts)
         self.assertEqual(h.statusBar().currentMessage(), 'No engines installed')
         self.assertEqual(self.ordered(h._host_view_menu), ['Engine Selector'])
@@ -106,7 +106,7 @@ class Presentation(unittest.TestCase):
         first = specs[0]
         self.assertTrue(h.activate_engine(first.id))
         w = h.active_workspace
-        self.assertEqual(h.windowTitle(), f'{first.name} {first.version} — Felina Fetcher 0.2.8')
+        self.assertEqual(h.windowTitle(), f'{first.name} {first.version} — Felina Fetcher 0.2.9')
         native = h.menuBar()
         root_actions = tuple(native.actions())
         selector = self.action(h._host_view_menu, 'Engine Selector').menu()
