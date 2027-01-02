@@ -26,11 +26,11 @@ The host can run with no engines, one engine or several. Download and install on
 
 ## Engines — definitive index
 
-- **[Libralina](https://github.com/brunonlinespace/libralina)** (0.0.8) — Digital-book repository search, public file acquisition, metadata and local library management.
-- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** (0.4.3) — Same-site website crawling and selective retrieval of linked files.
-- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** (0.2.2) — Bookmark inspection, link checking, duplicate detection and offline report review.
-- **[Syndina](https://github.com/brunonlinespace/syndina)** (0.0.8) — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
-- **[Youlina](https://github.com/brunonlinespace/youlina)** (0.3.6) — Focused direct single-video YouTube video/audio downloads.
+- **[Libralina](https://github.com/brunonlinespace/libralina)** — Digital-book repository search, public file acquisition, metadata and local library management.
+- **[Qrawlina](https://github.com/brunonlinespace/qrawlina)** — Same-site website crawling and selective retrieval of linked files.
+- **[Sbooqydoo](https://github.com/brunonlinespace/sbooqydoo)** — Bookmark inspection, link checking, duplicate detection and offline report review.
+- **[Syndiqalina](https://github.com/brunonlinespace/syndiqalina)** — RSS, Atom and podcast retrieval, entry previews and selected enclosures.
+- **[Youlina](https://github.com/brunonlinespace/youlina)** — Focused direct single-video YouTube video/audio downloads.
 
 Each engine can be installed directly from its repository using GitHub Code → Download ZIP; separately published ZIPs are optional. Engines are not separate standalone applications and are not individually registered with Suite Pythoine.
 
@@ -85,7 +85,7 @@ Help contains the shared searchable keyboard shortcuts dialog first, then a sepa
 
 ### Drag and drop
 
-Qrawlina and Youlina accept supported website/video URLs dropped onto SOURCE or their active workspaces. Sbooqydoo accepts HTML/HTM/CSV bookmark exports and saved reports in its active workspace; reports import offline. Syndina uses feed URL/provider selection and Libralina uses search terms; neither declares dedicated validated URL/file-drop handling. See the individual engine READMEs for exact semantics.
+Qrawlina and Youlina accept supported website/video URLs dropped onto SOURCE or their active workspaces. Sbooqydoo accepts HTML/HTM/CSV bookmark exports and saved reports in its active workspace; reports import offline. Syndiqalina uses feed URL/provider selection and Libralina uses search terms; neither declares dedicated validated URL/file-drop handling. See the individual engine READMEs for exact semantics.
 
 Drag-and-drop engine installation is not a Felina workspace feature. Use **Engine Manager… → Install…** or manually extract an engine into its directory. Dragging a **host source ZIP** onto the Suite Pythoine Dashboard is a separate Suite feature.
 
